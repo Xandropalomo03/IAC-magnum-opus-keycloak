@@ -1,0 +1,7 @@
+- name: Test SSH connectie naar pfSense
+  ansible.builtin.raw: "echo 'Connected to pfSense'"
+  register: result
+
+- name: Toon resultaat
+  debug:
+    var: result.stdout

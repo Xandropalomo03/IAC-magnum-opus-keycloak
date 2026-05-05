@@ -1,0 +1,6 @@
+- name: Test en configuratie pfSense
+  hosts: firewall
+  gather_facts: no
+
+  roles:
+    - pfsense
