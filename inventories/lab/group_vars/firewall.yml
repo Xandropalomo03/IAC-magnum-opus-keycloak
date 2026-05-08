@@ -1,8 +1,22 @@
 ansible_user: admin
 ansible_port: 22
-
-ansible_become: true
-ansible_become_method: sudo
-ansible_become_password: "{{ vault_pfsense_password }}"
+ansible_become: false
 
 ansible_python_interpreter: /usr/local/bin/python3.11
+
+pfsense_host_aliases:
+  - name: srv_proxy
+    address: 192.168.1.11
+    description: Reverse proxy server
+
+  - name: srv_keycloak
+    address: 192.168.1.11
+    description: Keycloak authentication server
+
+  - name: srv_database
+    address: 192.168.1.12
+    description: PostgreSQL database server
+
+  - name: srv_dns
+    address: 192.168.1.13
+    description: Internal DNS server

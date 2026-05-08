@@ -1,0 +1,5 @@
+- name: Initialize pfSense
+  hosts: firewall
+
+  roles:
+    - pfsense_initialize

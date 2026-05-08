@@ -1,0 +1,18 @@
+pfsense_hostname: pfsense
+pfsense_domain: lab.local
+
+pfsense_dns_servers:
+  - 1.1.1.1
+  - 9.9.9.9
+
+pfsense_timezone: Europe/Brussels
+
+pfsense_packages:
+  - pfSense-pkg-pfBlockerNG-devel
+  - pfSense-pkg-System_Patches
+  - pfSense-pkg-acme
+  - ntopng
+  - suricata
+  - iperf
+
+pfsense_host_aliases: []

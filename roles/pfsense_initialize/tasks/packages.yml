@@ -1,0 +1,5 @@
+- name: Install pfSense packages
+  package:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ pfsense_packages }}"

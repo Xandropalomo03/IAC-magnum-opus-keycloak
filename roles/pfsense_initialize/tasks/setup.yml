@@ -1,0 +1,14 @@
+- name: Configure hostname and domain
+  pfsensible.core.pfsense_setup:
+    hostname: "{{ pfsense_hostname }}"
+    domain: "{{ pfsense_domain }}"
+
+- name: Configure DNS addresses
+  pfsensible.core.pfsense_setup:
+    dns_addresses: "{{ pfsense_dns_servers | join(' ') }}"
+  changed_when: false
+
+- name: Configure timezone
+  pfsensible.core.pfsense_setup:
+    timezone: "{{ pfsense_timezone }}"
+  changed_when: false
