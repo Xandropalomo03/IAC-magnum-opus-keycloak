@@ -1,0 +1,17 @@
+- name: Configure pfSense port forward
+  pfsensible.core.pfsense_nat_port_forward:
+    descr: "{{ pfsense_portforward_description }}"
+
+    interface: "{{ pfsense_portforward_interface }}"
+
+    protocol: "{{ pfsense_portforward_protocol }}"
+
+    source: "{{ pfsense_portforward_source }}"
+
+    destination: "wan:{{ pfsense_portforward_wan_port }}"
+
+    target: "{{ pfsense_portforward_destination_ip }}:{{ pfsense_portforward_destination_port }}"
+
+    associated_rule: pass
+
+    state: "{{ pfsense_portforward_state }}"

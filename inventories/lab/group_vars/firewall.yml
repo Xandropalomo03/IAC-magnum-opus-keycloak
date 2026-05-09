@@ -20,3 +20,9 @@ pfsense_host_aliases:
   - name: srv_dns
     address: 192.168.1.13
     description: Internal DNS server
+
+pfsense_portforward_wan_port: 2222
+
+pfsense_portforward_destination_ip: 192.168.1.13
+
+pfsense_portforward_destination_port: 22

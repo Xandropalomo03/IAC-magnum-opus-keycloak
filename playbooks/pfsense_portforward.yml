@@ -1,0 +1,6 @@
+- name: Configure bootstrap port forward
+  hosts: firewall
+
+  roles:
+    - pfsense_initialize
+    - pfsense_portforward

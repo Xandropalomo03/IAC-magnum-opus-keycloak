@@ -1,0 +1,26 @@
+ansible_user: admin
+ansible_port: 22
+
+ansible_become: false
+
+ansible_python_interpreter: /usr/local/bin/python3.11
+
+# Bootstrap portforward settings
+pfsense_portforward_interface: wan
+pfsense_portforward_protocol: tcp
+
+# WAN poort waarop je tijdelijk SSH exposeert
+pfsense_portforward_wan_port: 2222
+
+# Interne VM die tijdelijk bereikbaar moet zijn
+pfsense_portforward_destination_ip: 192.168.1.13
+pfsense_portforward_destination_port: 22
+
+pfsense_portforward_source: any
+
+pfsense_portforward_description: "Temporary bootstrap SSH access"
+
+# later:
+# present = aanmaken
+# absent = verwijderen
+pfsense_portforward_state: present
