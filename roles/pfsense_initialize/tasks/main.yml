@@ -6,3 +6,6 @@
 
 - name: Configure aliases
   import_tasks: aliases.yml
+
+- name: Configure dns resolver
+  import_tasks: dns_resolver.yml

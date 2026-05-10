@@ -1,0 +1,5 @@
+- name: Configure pfSense DNS Resolver
+  pfsensible.core.pfsense_dns_resolver:
+    state: "{{ 'present' if pfsense_dns_resolver_enabled else 'absent' }}"
+    forwarding: "{{ pfsense_dns_resolver_forwarding }}"
+    dnssec: "{{ pfsense_dns_resolver_dnssec }}"

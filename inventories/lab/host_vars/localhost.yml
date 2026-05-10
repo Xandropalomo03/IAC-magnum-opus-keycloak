@@ -1,0 +1,7 @@
+ansible_become: true
+ansible_become_method: sudo
+ansible_become_password: "{{ vault_linux_password }}"
+
+tailscale_tags: []
+
+tailscale_args: --reset

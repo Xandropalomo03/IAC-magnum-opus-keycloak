@@ -16,3 +16,9 @@ pfsense_packages:
   - iperf
 
 pfsense_host_aliases: []
+
+pfsense_dns_resolver_enabled: true
+
+pfsense_dns_resolver_forwarding: true
+
+pfsense_dns_resolver_dnssec: false
