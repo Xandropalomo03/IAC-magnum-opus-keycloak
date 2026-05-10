@@ -45,6 +45,9 @@
 - name: Join Ansible control node to Tailscale
   hosts: localhost
 
+  vars:
+    tailscale_args: "--accept-routes --reset"
+
   connection: local
   become: true
 
