@@ -54,6 +54,13 @@
   roles:
     - role: artis3n.tailscale.machine
 
+- name: Test normal inventory connectivity over Tailscale
+  hosts: dns
+
+  tasks:
+    - name: Ping DNS server using normal inventory connection
+      ansible.builtin.ping:
+
 - name: Remove bootstrap port forward
   hosts: firewall
 
