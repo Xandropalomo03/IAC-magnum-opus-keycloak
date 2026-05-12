@@ -1,0 +1,16 @@
+---
+postgresql_listen_addresses:
+  - "127.0.0.1"
+  - "192.168.1.12"
+
+postgresql_allowed_networks:
+  - "192.168.1.0/24"
+  - "100.64.0.0/10"
+
+postgresql_databases:
+  - name: keycloak
+
+postgresql_users:
+  - name: keycloak
+    password: "{{ vault_keycloak_db_password }}"
+    database: keycloak

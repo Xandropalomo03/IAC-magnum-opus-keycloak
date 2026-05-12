@@ -55,7 +55,7 @@
     - role: artis3n.tailscale.machine
 
 - name: Test normal inventory connectivity over Tailscale
-  hosts: dns
+  hosts: linux
 
   tasks:
     - name: Ping DNS server using normal inventory connection

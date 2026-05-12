@@ -1,0 +1,25 @@
+---
+- name: Install PostgreSQL packages
+  ansible.builtin.dnf:
+    name:
+      - postgresql-server
+      - postgresql
+      - python3-psycopg2
+    state: present
+
+- name: Check if PostgreSQL is initialized
+  ansible.builtin.stat:
+    path: /var/lib/pgsql/data/PG_VERSION
+  register: postgresql_data_dir
+
+- name: Initialize PostgreSQL database
+  ansible.builtin.command:
+    cmd: postgresql-setup --initdb
+  when: not postgresql_data_dir.stat.exists
+  changed_when: true
+
+- name: Enable and start PostgreSQL
+  ansible.builtin.service:
+    name: "{{ postgresql_service_name }}"
+    enabled: true
+    state: started

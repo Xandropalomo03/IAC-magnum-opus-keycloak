@@ -1,0 +1,6 @@
+---
+- name: Deploy PostgreSQL
+  hosts: databases
+
+  roles:
+    - postgresql

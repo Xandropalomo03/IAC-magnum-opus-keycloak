@@ -1,0 +1,19 @@
+---
+postgresql_version: 15
+
+postgresql_service_name: postgresql
+
+postgresql_listen_addresses:
+  - "127.0.0.1"
+
+postgresql_port: 5432
+
+postgresql_allowed_networks: []
+
+postgresql_databases: []
+
+postgresql_users: []
+
+postgresql_encoding: "UTF8"
+
+postgresql_locale: "en_US.UTF-8"

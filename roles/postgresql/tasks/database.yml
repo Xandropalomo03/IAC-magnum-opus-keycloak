@@ -1,0 +1,28 @@
+---
+- name: Create PostgreSQL databases
+  community.postgresql.postgresql_db:
+    name: "{{ item.name }}"
+    encoding: "{{ postgresql_encoding }}"
+    lc_collate: "{{ postgresql_locale }}"
+    lc_ctype: "{{ postgresql_locale }}"
+    state: present
+  become_user: postgres
+  loop: "{{ postgresql_databases }}"
+
+- name: Create PostgreSQL users
+  community.postgresql.postgresql_user:
+    name: "{{ item.name }}"
+    password: "{{ item.password }}"
+    state: present
+  become_user: postgres
+  loop: "{{ postgresql_users }}"
+
+- name: Grant database privileges
+  community.postgresql.postgresql_privs:
+    database: "{{ item.database }}"
+    roles: "{{ item.name }}"
+    type: database
+    privs: ALL
+    state: present
+  become_user: postgres
+  loop: "{{ postgresql_users }}"

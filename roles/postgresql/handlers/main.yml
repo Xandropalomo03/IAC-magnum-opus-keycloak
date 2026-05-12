@@ -1,0 +1,10 @@
+---
+- name: restart postgresql
+  ansible.builtin.service:
+    name: "{{ postgresql_service_name }}"
+    state: restarted
+
+- name: reload postgresql
+  ansible.builtin.service:
+    name: "{{ postgresql_service_name }}"
+    state: reloaded

@@ -1,0 +1,27 @@
+---
+- name: Configure PostgreSQL listen addresses
+  ansible.builtin.lineinfile:
+    path: /var/lib/pgsql/data/postgresql.conf
+    regexp: "^#?listen_addresses ="
+    line: "listen_addresses = '{{ postgresql_listen_addresses | join(',') }}'"
+  notify: restart postgresql
+
+- name: Configure PostgreSQL port
+  ansible.builtin.lineinfile:
+    path: /var/lib/pgsql/data/postgresql.conf
+    regexp: "^#?port ="
+    line: "port = {{ postgresql_port }}"
+  notify: restart postgresql
+
+- name: Configure pg_hba.conf access rules
+  ansible.builtin.blockinfile:
+    path: /var/lib/pgsql/data/pg_hba.conf
+    marker: "# {mark} ANSIBLE MANAGED BLOCK"
+    block: |
+      {% for network in postgresql_allowed_networks %}
+      host    all    all    {{ network }}    md5
+      {% endfor %}
+  notify: restart postgresql
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers
