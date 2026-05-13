@@ -1,0 +1,6 @@
+---
+tailscale_router_enable_ipv4_forwarding: true
+
+tailscale_router_enable_ipv6_forwarding: true
+
+tailscale_router_manage_tailscale: true

@@ -1,0 +1,7 @@
+---
+- name: Configure IP forwarding
+  ansible.builtin.import_tasks: forwarding.yml
+
+- name: Configure Tailscale
+  ansible.builtin.import_tasks: tailscale.yml
+  when: tailscale_router_manage_tailscale
