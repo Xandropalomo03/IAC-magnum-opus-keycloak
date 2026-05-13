@@ -1,0 +1,5 @@
+---
+- name: Configure SELinux mode
+  ansible.posix.selinux:
+    policy: targeted
+    state: "{{ linux_baseline_selinux_state }}"

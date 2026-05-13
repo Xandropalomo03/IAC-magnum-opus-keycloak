@@ -1,0 +1,18 @@
+---
+- name: Install packages
+  ansible.builtin.import_tasks: packages.yml
+
+- name: Install updates
+  ansible.builtin.import_tasks: updates.yml
+
+- name: Configure timezone
+  ansible.builtin.import_tasks: timezone.yml
+
+- name: Configure chrony
+  ansible.builtin.import_tasks: chrony.yml
+
+- name: Configure SELinux
+  ansible.builtin.import_tasks: selinux.yml
+
+- name: Configure firewall
+  ansible.builtin.import_tasks: firewall.yml

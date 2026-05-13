@@ -1,0 +1,22 @@
+---
+- name: Install firewalld
+  ansible.builtin.dnf:
+    name: firewalld
+    state: present
+  when: linux_baseline_firewalld_enabled
+
+- name: Enable and start firewalld
+  ansible.builtin.service:
+    name: firewalld
+    enabled: true
+    state: started
+  when: linux_baseline_firewalld_enabled
+
+- name: Allow firewall services
+  ansible.posix.firewalld:
+    service: "{{ item }}"
+    permanent: true
+    state: enabled
+    immediate: true
+  loop: "{{ linux_baseline_firewall_services }}"
+  when: linux_baseline_firewalld_enabled

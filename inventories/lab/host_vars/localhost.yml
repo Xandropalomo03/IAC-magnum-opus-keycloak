@@ -5,3 +5,5 @@ ansible_become_password: "{{ vault_linux_password }}"
 tailscale_tags: []
 
 tailscale_args: --reset
+
+tailscale_authkey: "{{ vault_tailscale_auth_key }}"

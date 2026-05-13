@@ -14,3 +14,19 @@ tailscale_args: >-
   --reset
   --advertise-routes=192.168.1.0/24
   --advertise-exit-node
+
+
+linux_baseline_packages:
+  - vim
+  - curl
+  - wget
+  - git
+  - unzip
+  - tar
+  - bind-utils
+  - python3
+  - python3-pip
+  - firewalld
+  - bash-completion
+
+linux_baseline_timezone: "Europe/Brussels"

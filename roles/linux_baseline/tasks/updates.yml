@@ -1,0 +1,7 @@
+---
+- name: Install system updates
+  ansible.builtin.dnf:
+    name: "*"
+    state: latest
+    update_only: true
+  when: linux_baseline_manage_updates

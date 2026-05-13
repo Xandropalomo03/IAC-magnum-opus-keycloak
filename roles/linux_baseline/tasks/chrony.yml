@@ -1,0 +1,13 @@
+---
+- name: Install chrony
+  ansible.builtin.dnf:
+    name: chrony
+    state: present
+  when: linux_baseline_chrony_enabled
+
+- name: Enable and start chronyd
+  ansible.builtin.service:
+    name: chronyd
+    enabled: true
+    state: started
+  when: linux_baseline_chrony_enabled

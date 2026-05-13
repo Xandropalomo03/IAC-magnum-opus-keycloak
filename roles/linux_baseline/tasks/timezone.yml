@@ -1,0 +1,4 @@
+---
+- name: Configure timezone
+  community.general.timezone:
+    name: "{{ linux_baseline_timezone }}"
