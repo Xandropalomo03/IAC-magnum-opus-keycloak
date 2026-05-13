@@ -212,7 +212,3 @@ roles/
 ```
 
 ---
-
-# Auteur
-
-Bachelor Cybersecurity & Cloud — Infrastructure as Code Magnum Opus
