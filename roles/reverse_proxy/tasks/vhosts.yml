@@ -1,0 +1,9 @@
+---
+- name: Deploy nginx virtual hosts
+  ansible.builtin.template:
+    src: vhost.conf.j2
+    dest: "{{ reverse_proxy_config_path }}/{{ item.server_name }}.conf"
+    mode: "0644"
+    validate: nginx -t -c %s
+  loop: "{{ reverse_proxy_sites }}"
+  notify: restart nginx

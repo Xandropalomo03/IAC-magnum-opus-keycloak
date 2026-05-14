@@ -1,0 +1,14 @@
+---
+- name: Gather service facts
+  ansible.builtin.service_facts:
+
+- name: Open reverse proxy firewall services
+  ansible.posix.firewalld:
+    service: "{{ item }}"
+    permanent: true
+    state: enabled
+    immediate: true
+  loop: "{{ reverse_proxy_firewall_services }}"
+  when:
+    - reverse_proxy_manage_firewall
+    - "'firewalld.service' in ansible_facts.services"

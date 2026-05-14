@@ -1,0 +1,6 @@
+---
+- name: Deploy reverse proxy
+  hosts: proxy
+
+  roles:
+    - reverse_proxy

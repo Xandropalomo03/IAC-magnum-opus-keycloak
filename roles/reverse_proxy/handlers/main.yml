@@ -1,0 +1,5 @@
+---
+- name: restart nginx
+  ansible.builtin.service:
+    name: "{{ reverse_proxy_service }}"
+    state: restarted

@@ -1,0 +1,17 @@
+user nginx;
+worker_processes auto;
+
+events {
+    worker_connections {{ reverse_proxy_worker_connections }};
+}
+
+http {
+    include       /etc/nginx/mime.types;
+    default_type  application/octet-stream;
+
+    sendfile on;
+
+    keepalive_timeout 65;
+
+    include {{ reverse_proxy_config_path }}/*.conf;
+}

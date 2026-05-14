@@ -1,0 +1,5 @@
+---
+reverse_proxy_sites:
+  - server_name: auth.lab.local
+    upstream_host: 127.0.0.1
+    upstream_port: 8080

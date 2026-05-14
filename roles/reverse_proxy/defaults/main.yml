@@ -1,0 +1,16 @@
+---
+reverse_proxy_package: nginx
+
+reverse_proxy_service: nginx
+
+reverse_proxy_manage_firewall: true
+
+reverse_proxy_firewall_services:
+  - http
+  - https
+
+reverse_proxy_sites: []
+
+reverse_proxy_config_path: /etc/nginx/conf.d
+
+reverse_proxy_worker_connections: 1024

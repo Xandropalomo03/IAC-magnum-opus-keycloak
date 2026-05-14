@@ -1,0 +1,11 @@
+---
+- name: Install nginx package
+  ansible.builtin.dnf:
+    name: "{{ reverse_proxy_package }}"
+    state: present
+
+- name: Enable nginx service
+  ansible.builtin.service:
+    name: "{{ reverse_proxy_service }}"
+    enabled: true
+    state: started
