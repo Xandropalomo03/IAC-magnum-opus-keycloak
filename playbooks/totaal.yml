@@ -1,0 +1,66 @@
+- name: Initialize pfSense
+  hosts: firewall
+
+  roles:
+    - pfsense_initialize
+
+
+- name: Configure bootstrap access
+  hosts: firewall
+
+  roles:
+    - pfsense_portforward
+
+- name: Bootstrap Tailscale subnet router
+  hosts: dns
+
+  vars:
+    ansible_host: "{{ hostvars['pfsense']['ansible_host'] }}"
+    ansible_port: "{{ hostvars['pfsense']['pfsense_portforward_wan_port'] }}"
+    ansible_user: user
+
+  roles:
+    - tailscale_router
+
+- name: Join control node to Tailscale
+  hosts: localhost
+
+  vars:
+    tailscale_args: "--accept-routes --reset"
+
+  roles:
+    - artis3n.tailscale.machine
+
+- name: Test normal inventory connectivity
+  hosts: linux
+
+  tasks:
+    - name: Test connectivity
+      ansible.builtin.ping:
+
+- name: Remove bootstrap port forward
+  hosts: firewall
+
+  vars:
+    pfsense_portforward_state: absent
+
+  roles:
+    - pfsense_portforward
+
+- name: Configure Linux baseline
+  hosts: linux
+
+  roles:
+    - linux_baseline
+
+- name: Deploy PostgreSQL
+  hosts: databases
+
+  roles:
+    - postgresql
+
+- name: Deploy reverse proxy
+  hosts: proxy
+
+  roles:
+    - reverse_proxy
