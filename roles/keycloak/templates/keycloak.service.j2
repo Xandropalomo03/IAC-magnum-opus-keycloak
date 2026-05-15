@@ -1,0 +1,23 @@
+[Unit]
+Description=Keycloak Identity and Access Management
+After=network.target
+
+[Service]
+Type=simple
+
+User={{ keycloak_user }}
+Group={{ keycloak_group }}
+
+EnvironmentFile=/etc/keycloak.env
+
+WorkingDirectory={{ keycloak_install_dir }}
+
+ExecStart={{ keycloak_install_dir }}/bin/kc.sh start
+
+Restart=always
+RestartSec=10
+
+LimitNOFILE=102642
+
+[Install]
+WantedBy=multi-user.target

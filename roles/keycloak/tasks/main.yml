@@ -1,0 +1,15 @@
+---
+- name: Create Keycloak user
+  ansible.builtin.import_tasks: user.yml
+
+- name: Install Keycloak
+  ansible.builtin.import_tasks: install.yml
+
+- name: Configure Keycloak
+  ansible.builtin.import_tasks: configure.yml
+
+- name: Configure Keycloak service
+  ansible.builtin.import_tasks: service.yml
+
+- name: Bootstrap Keycloak admin
+  ansible.builtin.import_tasks: bootstrap.yml

@@ -1,0 +1,30 @@
+---
+- name: Deploy Keycloak systemd service
+  ansible.builtin.template:
+    src: keycloak.service.j2
+    dest: /etc/systemd/system/{{ keycloak_service_name }}.service
+    mode: "0644"
+  notify:
+    - reload systemd
+    - restart keycloak
+
+- name: Gather service facts
+  ansible.builtin.service_facts:
+
+- name: Open Keycloak firewall services
+  ansible.posix.firewalld:
+    service: "{{ item }}"
+    permanent: true
+    state: enabled
+    immediate: true
+  loop: "{{ keycloak_firewall_services }}"
+  when:
+    - keycloak_manage_firewall
+    - "'firewalld.service' in ansible_facts.services"
+
+- name: Enable and start Keycloak service
+  ansible.builtin.systemd:
+    name: "{{ keycloak_service_name }}"
+    enabled: true
+    state: started
+    daemon_reload: true

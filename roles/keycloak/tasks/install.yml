@@ -1,0 +1,31 @@
+---
+- name: Install Java package
+  ansible.builtin.package:
+    name: "{{ keycloak_java_package }}"
+    state: present
+
+- name: Download Keycloak archive
+  ansible.builtin.get_url:
+    url: "{{ keycloak_download_url }}"
+    dest: "{{ keycloak_download_dir }}/keycloak.tar.gz"
+    mode: "0644"
+
+- name: Extract Keycloak archive
+  ansible.builtin.unarchive:
+    src: "{{ keycloak_download_dir }}/keycloak.tar.gz"
+    dest: /opt
+    remote_src: true
+    creates: "/opt/keycloak-{{ keycloak_version }}"
+
+- name: Create symbolic link
+  ansible.builtin.file:
+    src: "/opt/keycloak-{{ keycloak_version }}"
+    dest: "{{ keycloak_install_dir }}"
+    state: link
+
+- name: Set Keycloak ownership
+  ansible.builtin.file:
+    path: "/opt/keycloak-{{ keycloak_version }}"
+    owner: "{{ keycloak_user }}"
+    group: "{{ keycloak_group }}"
+    recurse: true

@@ -1,0 +1,20 @@
+---
+- name: Deploy keycloak.conf
+  ansible.builtin.template:
+    src: keycloak.conf.j2
+    dest: "{{ keycloak_install_dir }}/conf/keycloak.conf"
+    owner: "{{ keycloak_user }}"
+    group: "{{ keycloak_group }}"
+    mode: "0640"
+  notify: restart keycloak
+
+- name: Configure bootstrap admin environment
+  ansible.builtin.copy:
+    dest: /etc/keycloak.env
+    content: |
+      KC_BOOTSTRAP_ADMIN_USERNAME={{ keycloak_admin_user }}
+      KC_BOOTSTRAP_ADMIN_PASSWORD={{ keycloak_admin_password }}
+    owner: root
+    group: root
+    mode: "0600"
+  notify: restart keycloak

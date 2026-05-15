@@ -1,0 +1,16 @@
+---
+keycloak_hostname: auth.lab.local
+
+keycloak_proxy_enabled: true
+
+keycloak_proxy_mode: edge
+
+keycloak_db_host: 192.168.1.12
+
+keycloak_db_name: keycloak
+
+keycloak_db_user: keycloak
+keycloak_db_password: "{{ vault_keycloak_db_password }}"
+
+keycloak_admin_user: admin
+keycloak_admin_password: "{{ vault_keycloak_admin_password }}"
