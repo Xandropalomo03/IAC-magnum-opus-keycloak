@@ -1,0 +1,42 @@
+---
+- name: Validate pfSense hostname
+  ansible.builtin.assert:
+    that:
+      - pfsense_hostname is string
+      - pfsense_hostname | length > 0
+    fail_msg: "pfsense_hostname must be a non-empty string"
+
+- name: Validate pfSense domain
+  ansible.builtin.assert:
+    that:
+      - pfsense_domain is string
+      - pfsense_domain | length > 0
+    fail_msg: "pfsense_domain must be a non-empty string"
+
+- name: Validate DNS server list
+  ansible.builtin.assert:
+    that:
+      - pfsense_dns_servers is iterable
+      - pfsense_dns_servers | length > 0
+    fail_msg: "At least one DNS server must be defined"
+
+- name: Validate timezone
+  ansible.builtin.assert:
+    that:
+      - pfsense_timezone is string
+      - pfsense_timezone | length > 0
+    fail_msg: "pfsense_timezone must be defined"
+
+- name: Validate package list
+  ansible.builtin.assert:
+    that:
+      - pfsense_packages is iterable
+    fail_msg: "pfsense_packages must be a list"
+
+- name: Validate aliases structure
+  ansible.builtin.assert:
+    that:
+      - item.name is defined
+      - item.address is defined
+    fail_msg: "Each alias requires name and address"
+  loop: "{{ pfsense_host_aliases }}"
