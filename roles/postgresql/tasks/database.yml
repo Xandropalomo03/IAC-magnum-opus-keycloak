@@ -19,10 +19,8 @@
 
 - name: Grant database privileges
   community.postgresql.postgresql_privs:
-    database: "{{ item.database }}"
+    dbname: "{{ item.database }}"
     roles: "{{ item.name }}"
     type: database
     privs: ALL
     state: present
-  become_user: postgres
-  loop: "{{ postgresql_users }}"
