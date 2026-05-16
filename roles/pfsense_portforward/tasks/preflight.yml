@@ -1,0 +1,50 @@
+---
+- name: Validate pfSense portforward interface
+  ansible.builtin.assert:
+    that:
+      - pfsense_portforward_interface is string
+      - pfsense_portforward_interface | length > 0
+    fail_msg: >
+      pfsense_portforward_interface must be a non-empty string
+
+- name: Validate pfSense portforward protocol
+  ansible.builtin.assert:
+    that:
+      - pfsense_portforward_protocol in ['tcp', 'udp', 'tcp/udp']
+    fail_msg: >
+      pfsense_portforward_protocol must be:
+      tcp, udp or tcp/udp
+
+- name: Validate WAN port
+  ansible.builtin.assert:
+    that:
+      - pfsense_portforward_wan_port is number
+      - pfsense_portforward_wan_port > 0
+      - pfsense_portforward_wan_port < 65536
+    fail_msg: >
+      pfsense_portforward_wan_port must be a valid TCP/UDP port
+
+- name: Validate destination port
+  ansible.builtin.assert:
+    that:
+      - pfsense_portforward_destination_port is number
+      - pfsense_portforward_destination_port > 0
+      - pfsense_portforward_destination_port < 65536
+    fail_msg: >
+      pfsense_portforward_destination_port must be a valid TCP/UDP port
+
+- name: Validate destination IP
+  ansible.builtin.assert:
+    that:
+      - pfsense_portforward_destination_ip is string
+      - pfsense_portforward_destination_ip | length > 0
+    fail_msg: >
+      pfsense_portforward_destination_ip must be defined
+
+- name: Validate portforward state
+  ansible.builtin.assert:
+    that:
+      - pfsense_portforward_state in ['present', 'absent']
+    fail_msg: >
+      pfsense_portforward_state must be:
+      present or absent
