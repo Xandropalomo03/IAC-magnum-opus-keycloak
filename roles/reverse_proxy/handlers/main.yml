@@ -1,4 +1,9 @@
 ---
+- name: validate nginx
+  ansible.builtin.command: nginx -t
+  changed_when: false
+  notify: restart nginx
+
 - name: restart nginx
   ansible.builtin.service:
     name: "{{ reverse_proxy_service }}"
