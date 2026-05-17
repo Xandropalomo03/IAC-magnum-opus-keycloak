@@ -1,0 +1,93 @@
+---
+- name: Validate PostgreSQL version
+  ansible.builtin.assert:
+    that:
+      - postgresql_version is number
+    fail_msg: "postgresql_version must be a number"
+
+- name: Validate PostgreSQL service name
+  ansible.builtin.assert:
+    that:
+      - postgresql_service_name is string
+      - postgresql_service_name | length > 0
+    fail_msg: "postgresql_service_name must be a non-empty string"
+
+- name: Validate PostgreSQL listen addresses
+  ansible.builtin.assert:
+    that:
+      - postgresql_listen_addresses is iterable
+      - postgresql_listen_addresses is not string
+      - postgresql_listen_addresses | length > 0
+    fail_msg: >
+      postgresql_listen_addresses must be a non-empty list
+
+- name: Validate PostgreSQL port
+  ansible.builtin.assert:
+    that:
+      - postgresql_port | int >= 1
+      - postgresql_port | int <= 65535
+    fail_msg: "postgresql_port must be a valid TCP port"
+
+- name: Validate PostgreSQL allowed networks
+  ansible.builtin.assert:
+    that:
+      - postgresql_allowed_networks is iterable
+      - postgresql_allowed_networks is not string
+    fail_msg: "postgresql_allowed_networks must be a list"
+
+- name: Validate PostgreSQL databases structure
+  ansible.builtin.assert:
+    that:
+      - postgresql_databases is iterable
+      - postgresql_databases is not string
+    fail_msg: "postgresql_databases must be a list"
+
+- name: Validate PostgreSQL database entries
+  ansible.builtin.assert:
+    that:
+      - item.name is defined
+      - item.name is string
+      - item.name | length > 0
+    fail_msg: >
+      Each PostgreSQL database must contain a non-empty name
+  loop: "{{ postgresql_databases }}"
+
+- name: Validate PostgreSQL users structure
+  ansible.builtin.assert:
+    that:
+      - postgresql_users is iterable
+      - postgresql_users is not string
+    fail_msg: "postgresql_users must be a list"
+
+- name: Validate PostgreSQL user entries
+  ansible.builtin.assert:
+    that:
+      - item.name is defined
+      - item.name is string
+      - item.name | length > 0
+
+      - item.password is defined
+      - item.password is string
+      - item.password | length > 0
+
+      - item.database is defined
+      - item.database is string
+      - item.database | length > 0
+    fail_msg: >
+      Each PostgreSQL user must contain:
+      name, password and database
+  loop: "{{ postgresql_users }}"
+
+- name: Validate PostgreSQL encoding
+  ansible.builtin.assert:
+    that:
+      - postgresql_encoding is string
+      - postgresql_encoding | length > 0
+    fail_msg: "postgresql_encoding must be a non-empty string"
+
+- name: Validate PostgreSQL locale
+  ansible.builtin.assert:
+    that:
+      - postgresql_locale is string
+      - postgresql_locale | length > 0
+    fail_msg: "postgresql_locale must be a non-empty string"
