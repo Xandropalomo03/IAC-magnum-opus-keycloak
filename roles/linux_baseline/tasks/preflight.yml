@@ -1,0 +1,46 @@
+---
+- name: Validate linux baseline packages
+  ansible.builtin.assert:
+    that:
+      - linux_baseline_packages is iterable
+      - linux_baseline_packages | length > 0
+    fail_msg: "linux_baseline_packages must be a non-empty list"
+
+- name: Validate linux baseline timezone
+  ansible.builtin.assert:
+    that:
+      - linux_baseline_timezone is string
+      - linux_baseline_timezone | length > 0
+    fail_msg: "linux_baseline_timezone must be a non-empty string"
+
+- name: Validate manage updates setting
+  ansible.builtin.assert:
+    that:
+      - linux_baseline_manage_updates is boolean
+    fail_msg: "linux_baseline_manage_updates must be true or false"
+
+- name: Validate firewalld setting
+  ansible.builtin.assert:
+    that:
+      - linux_baseline_firewalld_enabled is boolean
+    fail_msg: "linux_baseline_firewalld_enabled must be true or false"
+
+- name: Validate firewall services
+  ansible.builtin.assert:
+    that:
+      - linux_baseline_firewall_services is iterable
+    fail_msg: "linux_baseline_firewall_services must be a list"
+
+- name: Validate SELinux state
+  ansible.builtin.assert:
+    that:
+      - linux_baseline_selinux_state in ['enforcing', 'permissive', 'disabled']
+    fail_msg: >
+      linux_baseline_selinux_state must be:
+      enforcing, permissive or disabled
+
+- name: Validate chrony setting
+  ansible.builtin.assert:
+    that:
+      - linux_baseline_chrony_enabled is boolean
+    fail_msg: "linux_baseline_chrony_enabled must be true or false"
