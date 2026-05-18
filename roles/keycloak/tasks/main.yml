@@ -1,4 +1,7 @@
 ---
+- name: Run preflight checks
+  ansible.builtin.import_tasks: preflight.yml
+
 - name: Create Keycloak user
   ansible.builtin.import_tasks: user.yml
 
