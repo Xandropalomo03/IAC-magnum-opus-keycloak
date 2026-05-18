@@ -64,3 +64,9 @@
 
   roles:
     - reverse_proxy
+
+- name: Deploy Keycloak
+  hosts: keycloak
+
+  roles:
+    - keycloak
