@@ -70,3 +70,10 @@
 
   roles:
     - keycloak
+
+- name: Deploy DNS server
+  hosts: dns
+  become: true
+
+  roles:
+    - dns

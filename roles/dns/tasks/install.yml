@@ -6,15 +6,14 @@
       - bind-utils
     state: present
 
-- name: Sync OpenSSH packages
-  ansible.builtin.command:
-    cmd: dnf distro-sync openssh openssh-clients openssh-server -y
-  changed_when: true
-
-- name: Run ldconfig
-  ansible.builtin.command:
-    cmd: ldconfig
-  changed_when: true
+- name: Ensure OpenSSH packages are updated
+  ansible.builtin.dnf:
+    name:
+      - openssh
+      - openssh-clients
+      - openssh-server
+    state: latest
+    update_only: true
 
 - name: Enable and start named
   ansible.builtin.service:
