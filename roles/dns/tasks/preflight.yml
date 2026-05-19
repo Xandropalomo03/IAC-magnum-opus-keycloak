@@ -1,0 +1,51 @@
+---
+- name: Validate DNS package name
+  ansible.builtin.assert:
+    that:
+      - dns_package_name is string
+      - dns_package_name | length > 0
+    fail_msg: "dns_package_name must be a non-empty string"
+
+- name: Validate DNS service name
+  ansible.builtin.assert:
+    that:
+      - dns_service_name is string
+      - dns_service_name | length > 0
+    fail_msg: "dns_service_name must be a non-empty string"
+
+- name: Validate DNS listen addresses
+  ansible.builtin.assert:
+    that:
+      - dns_listen_addresses is iterable
+      - dns_listen_addresses is not string
+      - dns_listen_addresses | length > 0
+    fail_msg: "dns_listen_addresses must be a non-empty list"
+
+- name: Validate DNS allowed query networks
+  ansible.builtin.assert:
+    that:
+      - dns_allowed_query_networks is iterable
+      - dns_allowed_query_networks is not string
+    fail_msg: "dns_allowed_query_networks must be a list"
+
+- name: Validate DNS forwarders
+  ansible.builtin.assert:
+    that:
+      - dns_forwarders is iterable
+      - dns_forwarders is not string
+      - dns_forwarders | length > 0
+    fail_msg: "dns_forwarders must be a non-empty list"
+
+- name: Validate DNS zone name
+  ansible.builtin.assert:
+    that:
+      - dns_zone_name is string
+      - dns_zone_name | length > 0
+    fail_msg: "dns_zone_name must be a non-empty string"
+
+- name: Validate DNS records
+  ansible.builtin.assert:
+    that:
+      - dns_records is iterable
+      - dns_records is not string
+    fail_msg: "dns_records must be a list"

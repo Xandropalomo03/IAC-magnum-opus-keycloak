@@ -1,0 +1,17 @@
+$TTL 86400
+
+@   IN  SOA dns.{{ dns_zone_name }}. admin.{{ dns_zone_name }}. (
+        2026051901
+        3600
+        1800
+        604800
+        86400
+)
+
+@       IN  NS  dns.{{ dns_zone_name }}.
+
+dns     IN  A   192.168.1.13
+
+{% for record in dns_records %}
+{{ record.name }}    IN    {{ record.type }}    {{ record.value }}
+{% endfor %}

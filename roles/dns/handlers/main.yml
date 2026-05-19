@@ -1,0 +1,5 @@
+---
+- name: restart dns
+  ansible.builtin.service:
+    name: "{{ dns_service_name }}"
+    state: restarted

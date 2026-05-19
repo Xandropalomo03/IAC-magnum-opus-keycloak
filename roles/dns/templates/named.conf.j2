@@ -1,0 +1,31 @@
+options {
+    listen-on port 53 {
+{% for address in dns_listen_addresses %}
+        {{ address }};
+{% endfor %}
+    };
+
+    directory "/var/named";
+
+    allow-query {
+{% for network in dns_allowed_query_networks %}
+        {{ network }};
+{% endfor %}
+    };
+
+    recursion yes;
+
+    dnssec-validation no;
+
+    forwarders {
+{% for forwarder in dns_forwarders %}
+        {{ forwarder }};
+{% endfor %}
+    };
+};
+
+zone "{{ dns_zone_name }}" IN {
+    type master;
+    file "{{ dns_zone_name }}.zone";
+    allow-update { none; };
+};

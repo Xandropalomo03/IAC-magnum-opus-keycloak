@@ -1,0 +1,14 @@
+---
+- name: Deploy named.conf
+  ansible.builtin.template:
+    src: named.conf.j2
+    dest: /etc/named.conf
+    owner: root
+    group: named
+    mode: "0640"
+  notify: restart dns
+
+- name: Validate named.conf
+  ansible.builtin.command:
+    cmd: named-checkconf
+  changed_when: false

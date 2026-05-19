@@ -1,0 +1,23 @@
+---
+- name: Install bind packages
+  ansible.builtin.dnf:
+    name:
+      - bind
+      - bind-utils
+    state: present
+
+- name: Sync OpenSSH packages
+  ansible.builtin.command:
+    cmd: dnf distro-sync openssh openssh-clients openssh-server -y
+  changed_when: true
+
+- name: Run ldconfig
+  ansible.builtin.command:
+    cmd: ldconfig
+  changed_when: true
+
+- name: Enable and start named
+  ansible.builtin.service:
+    name: "{{ dns_service_name }}"
+    state: started
+    enabled: true

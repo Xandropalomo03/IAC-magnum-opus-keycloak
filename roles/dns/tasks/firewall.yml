@@ -1,0 +1,7 @@
+---
+- name: Open DNS firewall service
+  ansible.posix.firewalld:
+    service: dns
+    permanent: true
+    immediate: true
+    state: enabled

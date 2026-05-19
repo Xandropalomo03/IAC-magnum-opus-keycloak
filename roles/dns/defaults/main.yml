@@ -1,0 +1,18 @@
+---
+dns_package_name: bind
+
+dns_service_name: named
+
+dns_listen_addresses:
+  - 127.0.0.1
+
+dns_allowed_query_networks:
+  - 127.0.0.1
+
+dns_forwarders:
+  - 1.1.1.1
+  - 8.8.8.8
+
+dns_zone_name: lab.local
+
+dns_records: []
