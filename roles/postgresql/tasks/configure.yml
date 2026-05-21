@@ -25,3 +25,11 @@
 
 - name: Flush handlers
   ansible.builtin.meta: flush_handlers
+
+- name: Wait for PostgreSQL port
+  ansible.builtin.wait_for:
+    host: "{{ item }}"
+    port: "{{ postgresql_port }}"
+    timeout: 30
+  loop: "{{ postgresql_listen_addresses }}"
+  when: item != "127.0.0.1"

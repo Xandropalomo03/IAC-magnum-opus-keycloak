@@ -1,0 +1,15 @@
+---
+- name: Verify PostgreSQL listens locally
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ postgresql_port }}"
+    timeout: 30
+
+- name: Verify PostgreSQL listens on external interface
+  ansible.builtin.wait_for:
+    host: "{{ item }}"
+    port: "{{ postgresql_port }}"
+    timeout: 30
+  loop: "{{ postgresql_listen_addresses }}"
+  when:
+    - item != "127.0.0.1"

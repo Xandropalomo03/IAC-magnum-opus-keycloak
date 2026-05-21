@@ -19,8 +19,7 @@
 
 - name: Grant database privileges
   community.postgresql.postgresql_privs:
-    login_db: postgres
-    database: "{{ item.database }}"
+    login_db: "{{ item.database }}"
     roles: "{{ item.name }}"
     type: database
     privs: ALL

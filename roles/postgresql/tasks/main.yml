@@ -8,5 +8,8 @@
 - name: Configure PostgreSQL
   ansible.builtin.import_tasks: configure.yml
 
+- name: Validate PostgreSQL
+  ansible.builtin.import_tasks: validate.yml
+
 - name: Configure databases
   ansible.builtin.import_tasks: database.yml
