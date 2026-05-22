@@ -2,6 +2,8 @@
 - name: Build Keycloak
   ansible.builtin.command:
     cmd: "{{ keycloak_install_dir }}/bin/kc.sh build"
+  environment:
+    JAVA_HOME: "{{ keycloak_java_home }}"
   args:
     creates: "{{ keycloak_install_dir }}/lib/quarkus"
   become: true

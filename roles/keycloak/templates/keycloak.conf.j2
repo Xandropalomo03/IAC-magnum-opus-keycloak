@@ -6,27 +6,27 @@ db-username={{ keycloak_db_user }}
 db-password={{ keycloak_db_password }}
 
 http-enabled={{ keycloak_http_enabled | lower }}
+
 http-host={{ keycloak_bind_address }}
+
 http-port={{ keycloak_http_port }}
 
 hostname={{ keycloak_hostname }}
 
+hostname-strict={{ keycloak_hostname_strict | lower }}
+
+health-enabled={{ keycloak_enable_health | lower }}
+
+metrics-enabled={{ keycloak_enable_metrics | lower }}
+
 {% if keycloak_proxy_enabled %}
-proxy={{ keycloak_proxy_mode }}
 proxy-headers={{ keycloak_proxy_headers }}
-{% endif %}
-
-{% if keycloak_enable_health %}
-health-enabled=true
-{% endif %}
-
-{% if keycloak_enable_metrics %}
-metrics-enabled=true
 {% endif %}
 
 {% if keycloak_https_enabled %}
 https-port={{ keycloak_https_port }}
 
 https-certificate-file={{ keycloak_https_certificate_file }}
+
 https-certificate-key-file={{ keycloak_https_certificate_key_file }}
 {% endif %}

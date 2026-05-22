@@ -21,6 +21,10 @@ keycloak_https_port: 8443
 
 keycloak_hostname: localhost
 
+keycloak_hostname_strict: false
+
+keycloak_proxy_enabled: false
+
 keycloak_proxy_mode: ""
 
 keycloak_proxy_headers: xforwarded
@@ -45,12 +49,10 @@ keycloak_https_enabled: false
 keycloak_https_certificate_file: ""
 keycloak_https_certificate_key_file: ""
 
-keycloak_proxy_enabled: false
-
 keycloak_http_enabled: true
+
+keycloak_manage_firewall: true
 
 keycloak_firewall_services:
   - http
   - https
-
-keycloak_manage_firewall: true

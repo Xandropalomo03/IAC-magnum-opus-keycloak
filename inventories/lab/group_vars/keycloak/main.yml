@@ -1,9 +1,7 @@
 ---
-keycloak_hostname: auth.lab.local
+keycloak_hostname: 192.168.1.20
 
-keycloak_proxy_enabled: true
-
-keycloak_proxy_mode: edge
+keycloak_proxy_enabled: false
 
 keycloak_db_host: 192.168.1.12
 

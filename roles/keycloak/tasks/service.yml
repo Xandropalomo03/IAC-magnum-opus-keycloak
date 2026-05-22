@@ -1,4 +1,10 @@
 ---
+- name: Wait for PostgreSQL
+  ansible.builtin.wait_for:
+    host: "{{ keycloak_db_host }}"
+    port: "{{ keycloak_db_port }}"
+    timeout: 30
+
 - name: Deploy Keycloak systemd service
   ansible.builtin.template:
     src: keycloak.service.j2
@@ -28,3 +34,9 @@
     enabled: true
     state: started
     daemon_reload: true
+
+- name: Wait for Keycloak HTTP
+  ansible.builtin.wait_for:
+    host: "{{ keycloak_bind_address }}"
+    port: "{{ keycloak_http_port }}"
+    timeout: 120

@@ -4,6 +4,17 @@
     name: "{{ keycloak_java_package }}"
     state: present
 
+- name: Detect Java binary
+  ansible.builtin.command:
+    cmd: readlink -f /usr/bin/java
+  register: keycloak_java_bin
+  changed_when: false
+
+- name: Set JAVA_HOME fact
+  ansible.builtin.set_fact:
+    keycloak_java_home: >-
+      {{ keycloak_java_bin.stdout | regex_replace('/bin/java$', '') }}
+
 - name: Download Keycloak archive
   ansible.builtin.get_url:
     url: "{{ keycloak_download_url }}"

@@ -10,6 +10,8 @@ Group={{ keycloak_group }}
 
 EnvironmentFile=/etc/keycloak.env
 
+Environment=JAVA_HOME={{ keycloak_java_home }}
+
 WorkingDirectory={{ keycloak_install_dir }}
 
 ExecStart={{ keycloak_install_dir }}/bin/kc.sh start
