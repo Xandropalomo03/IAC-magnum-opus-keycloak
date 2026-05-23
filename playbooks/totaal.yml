@@ -59,21 +59,21 @@
   roles:
     - postgresql
 
-- name: Deploy reverse proxy
-  hosts: proxy
+# - name: Deploy reverse proxy
+#   hosts: proxy
 
-  roles:
-    - reverse_proxy
+#   roles:
+#     - reverse_proxy
 
-- name: Deploy Keycloak
-  hosts: keycloak
+# - name: Deploy Keycloak
+#   hosts: keycloak
 
-  roles:
-    - keycloak
+#   roles:
+#     - keycloak
 
-- name: Deploy DNS server
-  hosts: dns
-  become: true
+# - name: Deploy DNS server
+#   hosts: dns
+#   become: true
 
-  roles:
-    - dns
+#   roles:
+#     - dns

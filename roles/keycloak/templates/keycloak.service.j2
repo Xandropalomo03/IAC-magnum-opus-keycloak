@@ -4,22 +4,16 @@ After=network.target
 
 [Service]
 Type=simple
-
 User={{ keycloak_user }}
 Group={{ keycloak_group }}
+WorkingDirectory={{ keycloak_home }}
 
-EnvironmentFile=/etc/keycloak.env
+EnvironmentFile=/etc/keycloak/keycloak.env
 
-Environment=JAVA_HOME={{ keycloak_java_home }}
-
-WorkingDirectory={{ keycloak_install_dir }}
-
-ExecStart={{ keycloak_install_dir }}/bin/kc.sh start
+ExecStart={{ keycloak_home }}/bin/kc.sh start --optimized
 
 Restart=always
 RestartSec=10
-
-LimitNOFILE=102642
 
 [Install]
 WantedBy=multi-user.target

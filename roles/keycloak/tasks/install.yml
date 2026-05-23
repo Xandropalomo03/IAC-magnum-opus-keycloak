@@ -1,42 +1,90 @@
 ---
-- name: Install Java package
-  ansible.builtin.package:
-    name: "{{ keycloak_java_package }}"
+- name: Install Java 21 and required packages
+  ansible.builtin.dnf:
+    name:
+      - java-21-openjdk
+      - java-21-openjdk-devel
+      - tar
     state: present
 
-- name: Detect Java binary
+- name: Remove old Java 8 if present
+  ansible.builtin.dnf:
+    name:
+      - java-1.8.0-openjdk
+      - java-1.8.0-openjdk-headless
+    state: absent
+  ignore_errors: true
+
+- name: Verify Java version
   ansible.builtin.command:
-    cmd: readlink -f /usr/bin/java
-  register: keycloak_java_bin
+    cmd: java -version
+  register: java_version
   changed_when: false
 
-- name: Set JAVA_HOME fact
-  ansible.builtin.set_fact:
-    keycloak_java_home: >-
-      {{ keycloak_java_bin.stdout | regex_replace('/bin/java$', '') }}
+- name: Show Java version
+  ansible.builtin.debug:
+    var: java_version.stderr_lines
+
+- name: Show active Java path
+  ansible.builtin.command:
+    cmd: readlink -f /usr/bin/java
+  register: java_path
+  changed_when: false
+
+- name: Debug active Java path
+  ansible.builtin.debug:
+    var: java_path.stdout
+
+- name: Create keycloak group
+  ansible.builtin.group:
+    name: "{{ keycloak_group }}"
+    system: true
+    state: present
+
+- name: Create keycloak user
+  ansible.builtin.user:
+    name: "{{ keycloak_user }}"
+    group: "{{ keycloak_group }}"
+    system: true
+    home: "{{ keycloak_home }}"
+    shell: /sbin/nologin
+    create_home: false
+
+- name: Create temporary download directory
+  ansible.builtin.file:
+    path: /tmp/keycloak
+    state: directory
+    mode: "0755"
 
 - name: Download Keycloak archive
   ansible.builtin.get_url:
-    url: "{{ keycloak_download_url }}"
-    dest: "{{ keycloak_download_dir }}/keycloak.tar.gz"
+    url: "https://github.com/keycloak/keycloak/releases/download/{{ keycloak_version }}/keycloak-{{ keycloak_version }}.tar.gz"
+    dest: "/tmp/keycloak/keycloak-{{ keycloak_version }}.tar.gz"
     mode: "0644"
 
 - name: Extract Keycloak archive
   ansible.builtin.unarchive:
-    src: "{{ keycloak_download_dir }}/keycloak.tar.gz"
-    dest: /opt
+    src: "/tmp/keycloak/keycloak-{{ keycloak_version }}.tar.gz"
+    dest: "{{ keycloak_install_dir }}"
     remote_src: true
-    creates: "/opt/keycloak-{{ keycloak_version }}"
 
 - name: Create symbolic link
   ansible.builtin.file:
-    src: "/opt/keycloak-{{ keycloak_version }}"
-    dest: "{{ keycloak_install_dir }}"
+    src: "{{ keycloak_install_dir }}/keycloak-{{ keycloak_version }}"
+    dest: "{{ keycloak_home }}"
     state: link
+    force: true
 
-- name: Set Keycloak ownership
+- name: Set ownership on Keycloak installation
   ansible.builtin.file:
-    path: "/opt/keycloak-{{ keycloak_version }}"
+    path: "{{ keycloak_install_dir }}/keycloak-{{ keycloak_version }}"
     owner: "{{ keycloak_user }}"
     group: "{{ keycloak_group }}"
     recurse: true
+
+- name: Open firewall port for Keycloak
+  ansible.posix.firewalld:
+    port: "{{ keycloak_http_port }}/tcp"
+    permanent: true
+    state: enabled
+    immediate: true

@@ -1,42 +1,22 @@
 ---
-- name: Wait for PostgreSQL
-  ansible.builtin.wait_for:
-    host: "{{ keycloak_db_host }}"
-    port: "{{ keycloak_db_port }}"
-    timeout: 30
-
-- name: Deploy Keycloak systemd service
+- name: Deploy systemd service
   ansible.builtin.template:
     src: keycloak.service.j2
-    dest: /etc/systemd/system/{{ keycloak_service_name }}.service
+    dest: /etc/systemd/system/keycloak.service
     mode: "0644"
-  notify:
-    - reload systemd
-    - restart keycloak
 
-- name: Gather service facts
-  ansible.builtin.service_facts:
-
-- name: Open Keycloak firewall services
-  ansible.posix.firewalld:
-    service: "{{ item }}"
-    permanent: true
-    state: enabled
-    immediate: true
-  loop: "{{ keycloak_firewall_services }}"
-  when:
-    - keycloak_manage_firewall
-    - "'firewalld.service' in ansible_facts.services"
-
-- name: Enable and start Keycloak service
+- name: Reload systemd
   ansible.builtin.systemd:
-    name: "{{ keycloak_service_name }}"
-    enabled: true
-    state: started
     daemon_reload: true
 
-- name: Wait for Keycloak HTTP
+- name: Enable and start Keycloak
+  ansible.builtin.systemd:
+    name: keycloak
+    enabled: true
+    state: started
+
+- name: Wait for Keycloak
   ansible.builtin.wait_for:
     host: "{{ keycloak_bind_address }}"
     port: "{{ keycloak_http_port }}"
-    timeout: 120
+    timeout: 300

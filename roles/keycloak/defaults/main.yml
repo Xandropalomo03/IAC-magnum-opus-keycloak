@@ -1,58 +1,19 @@
----
 keycloak_version: "26.2.5"
-
-keycloak_download_url: >-
-  https://github.com/keycloak/keycloak/releases/download/{{ keycloak_version }}/keycloak-{{ keycloak_version }}.tar.gz
 
 keycloak_user: keycloak
 keycloak_group: keycloak
 
-keycloak_install_dir: /opt/keycloak
-keycloak_download_dir: /tmp
+keycloak_install_dir: /opt
+keycloak_home: /opt/keycloak
 
-keycloak_service_name: keycloak
-
-keycloak_java_package: java-21-openjdk
-
-keycloak_bind_address: 0.0.0.0
-
-keycloak_http_port: 8080
-keycloak_https_port: 8443
-
-keycloak_hostname: localhost
-
-keycloak_hostname_strict: false
-
-keycloak_proxy_enabled: false
-
-keycloak_proxy_mode: ""
-
-keycloak_proxy_headers: xforwarded
-
-keycloak_db_vendor: postgres
-
-keycloak_db_host: localhost
+keycloak_db_host: 192.168.1.12
 keycloak_db_port: 5432
-
 keycloak_db_name: keycloak
 keycloak_db_user: keycloak
-keycloak_db_password: ""
+keycloak_db_password: SUPER_SECRET_PASSWORD
+
+keycloak_http_port: 8080
+keycloak_hostname: 192.168.1.11
 
 keycloak_admin_user: admin
-keycloak_admin_password: change_me
-
-keycloak_enable_health: true
-keycloak_enable_metrics: true
-
-keycloak_https_enabled: false
-
-keycloak_https_certificate_file: ""
-keycloak_https_certificate_key_file: ""
-
-keycloak_http_enabled: true
-
-keycloak_manage_firewall: true
-
-keycloak_firewall_services:
-  - http
-  - https
+keycloak_admin_password: Admin123!
