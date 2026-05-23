@@ -1,15 +1,5 @@
-keycloak_version: "26.2.5"
-
-keycloak_user: keycloak
-keycloak_group: keycloak
-
-keycloak_install_dir: /opt
-keycloak_home: /opt/keycloak
-
-keycloak_http_port: 8080
-keycloak_bind_address: 127.0.0.1
-
 keycloak_hostname: 192.168.1.11
+keycloak_client_redirect_uri: "http://192.168.1.11:8080/*"
 
 keycloak_admin_user: admin
 keycloak_admin_password: Admin123!
@@ -19,3 +9,15 @@ keycloak_db_port: 5432
 keycloak_db_name: keycloak
 keycloak_db_user: keycloak
 keycloak_db_password: SUPER_SECRET_PASSWORD
+
+keycloak_users:
+  - username: testuser1
+    password: Test1234!
+    email: testuser1@example.com
+    first_name: Test
+    last_name: User1
+  - username: testuser2
+    password: Test1234!
+    email: testuser2@example.com
+    first_name: Test
+    last_name: User2

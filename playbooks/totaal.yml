@@ -65,11 +65,11 @@
 #   roles:
 #     - reverse_proxy
 
-# - name: Deploy Keycloak
-#   hosts: keycloak
+- name: Deploy Keycloak
+  hosts: keycloak
 
-#   roles:
-#     - keycloak
+  roles:
+    - keycloak
 
 # - name: Deploy DNS server
 #   hosts: dns

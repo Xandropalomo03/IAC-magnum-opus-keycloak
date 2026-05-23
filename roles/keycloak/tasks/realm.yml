@@ -1,0 +1,110 @@
+---
+- name: Wait for Keycloak API to be ready
+  ansible.builtin.uri:
+    url: "http://{{ keycloak_hostname }}:9000/health/ready"
+    method: GET
+    status_code: 200
+  register: health_check
+  until: health_check.status == 200
+  retries: 30
+  delay: 10
+
+- name: Authenticate kcadm
+  ansible.builtin.command:
+    cmd: >
+      {{ keycloak_home }}/bin/kcadm.sh config credentials
+      --server http://{{ keycloak_hostname }}:{{ keycloak_http_port }}
+      --realm master
+      --user {{ keycloak_admin_user }}
+      --password {{ keycloak_admin_password }}
+  become: true
+  become_user: "{{ keycloak_user }}"
+  changed_when: false
+  no_log: true
+
+- name: Check if realm exists
+  ansible.builtin.command:
+    cmd: "{{ keycloak_home }}/bin/kcadm.sh get realms/{{ keycloak_realm }}"
+  become: true
+  become_user: "{{ keycloak_user }}"
+  register: realm_check
+  failed_when: false
+  changed_when: false
+
+- name: Create realm
+  ansible.builtin.command:
+    cmd: >
+      {{ keycloak_home }}/bin/kcadm.sh create realms
+      -s realm={{ keycloak_realm }}
+      -s enabled=true
+      -s displayName="{{ keycloak_realm }}"
+  become: true
+  become_user: "{{ keycloak_user }}"
+  when: realm_check.rc != 0
+
+- name: Check if user exists
+  ansible.builtin.command:
+    cmd: >
+      {{ keycloak_home }}/bin/kcadm.sh get users
+      -r {{ keycloak_realm }}
+      -q username={{ item.username }}
+  become: true
+  become_user: "{{ keycloak_user }}"
+  register: user_check
+  changed_when: false
+  failed_when: false
+  loop: "{{ keycloak_users }}"
+
+- name: Create users
+  ansible.builtin.command:
+    cmd: >
+      {{ keycloak_home }}/bin/kcadm.sh create users
+      -r {{ keycloak_realm }}
+      -s username={{ item.item.username }}
+      -s email={{ item.item.email }}
+      -s firstName={{ item.item.first_name }}
+      -s lastName={{ item.item.last_name }}
+      -s enabled=true
+  become: true
+  become_user: "{{ keycloak_user }}"
+  when: item.stdout == "[ ]"
+  loop: "{{ user_check.results }}"
+
+- name: Set user passwords
+  ansible.builtin.command:
+    cmd: >
+      {{ keycloak_home }}/bin/kcadm.sh set-password
+      -r {{ keycloak_realm }}
+      --username {{ item.item.username }}
+      --new-password {{ item.item.password }}
+  become: true
+  become_user: "{{ keycloak_user }}"
+  when: item.stdout == "[ ]"
+  loop: "{{ user_check.results }}"
+  no_log: true
+
+- name: Check if client exists
+  ansible.builtin.command:
+    cmd: >
+      {{ keycloak_home }}/bin/kcadm.sh get clients
+      -r {{ keycloak_realm }}
+      -q clientId={{ keycloak_client_id }}
+  become: true
+  become_user: "{{ keycloak_user }}"
+  register: client_check
+  changed_when: false
+  failed_when: false
+
+- name: Create demo client
+  ansible.builtin.command:
+    cmd: >
+      {{ keycloak_home }}/bin/kcadm.sh create clients
+      -r {{ keycloak_realm }}
+      -s clientId={{ keycloak_client_id }}
+      -s enabled=true
+      -s publicClient=true
+      -s "redirectUris=[\"{{ keycloak_client_redirect_uri }}\"]"
+      -s "webOrigins=[\"*\"]"
+  become: true
+  become_user: "{{ keycloak_user }}"
+  when: client_check.stdout == "[ ]"

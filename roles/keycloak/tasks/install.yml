@@ -88,3 +88,10 @@
     permanent: true
     state: enabled
     immediate: true
+
+- name: Open firewall port for Keycloak management
+  ansible.posix.firewalld:
+    port: "9000/tcp"
+    permanent: true
+    state: enabled
+    immediate: true

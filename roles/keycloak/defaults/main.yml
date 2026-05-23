@@ -6,14 +6,8 @@ keycloak_group: keycloak
 keycloak_install_dir: /opt
 keycloak_home: /opt/keycloak
 
-keycloak_db_host: 192.168.1.12
-keycloak_db_port: 5432
-keycloak_db_name: keycloak
-keycloak_db_user: keycloak
-keycloak_db_password: SUPER_SECRET_PASSWORD
-
 keycloak_http_port: 8080
-keycloak_hostname: 192.168.1.11
+keycloak_bind_address: 127.0.0.1
 
-keycloak_admin_user: admin
-keycloak_admin_password: Admin123!
+keycloak_realm: testrealm
+keycloak_client_id: demo-app
