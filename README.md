@@ -424,6 +424,106 @@ De database draait bewust apart van Keycloak voor:
 ---
 
 # Reproduceerbaarheid
+# Ansible Vault Configuratie
+
+De repository bevat een versleutelde `vault.yml`.
+
+Deze vault kan niet gebruikt worden omdat de originele vault password niet gedeeld wordt.
+
+Na het clonen van de repository moet een nieuwe vault aangemaakt worden.
+
+---
+
+## Stap 1 - Clone de repository
+
+```bash
+git clone <repository-url>
+cd IAC-magnum-opus-keycloak
+```
+
+---
+
+## Stap 2 - Verwijder de bestaande vault
+
+```bash
+rm inventories/lab/group_vars/all/vault.yml
+```
+
+---
+
+## Stap 3 - Maak een vault password bestand
+
+```bash
+nano .vault-pass
+```
+
+Voorbeeld:
+
+```text
+MijnSterkVaultWachtwoord123!
+```
+
+Beveilig het bestand:
+
+```bash
+chmod 600 .vault-pass
+```
+
+---
+
+## Stap 4 - Maak een nieuwe vault
+
+```bash
+ansible-vault create inventories/lab/group_vars/all/vault.yml
+```
+
+Omdat `ansible.cfg` reeds een `vault_password_file` bevat zal Ansible automatisch `.vault-pass` gebruiken.
+
+---
+
+## Stap 5 - Voeg volgende variabelen toe
+
+```yaml
+vault_pfsense_password: "CHANGEME"
+
+vault_linux_password: "CHANGEME"
+
+vault_tailscale_auth_key: "tskey-auth-xxxxxxxxxxxxxxxx"
+
+vault_keycloak_db_password: "SUPER_SECRET_PASSWORD"
+
+vault_keycloak_admin_password: "SUPER_SECRET_ADMIN_PASSWORD"
+```
+
+---
+
+## Stap 6 - Vault later wijzigen
+
+```bash
+ansible-vault edit inventories/lab/group_vars/all/vault.yml
+```
+
+---
+
+## Stap 7 - Vault bekijken
+
+```bash
+ansible-vault view inventories/lab/group_vars/all/vault.yml
+```
+
+---
+
+# Waarom wordt de vault niet gedeeld?
+
+De originele vault bevatte gevoelige gegevens zoals:
+
+- pfSense administrator wachtwoorden
+- Linux sudo wachtwoorden
+- Tailscale authenticatiesleutels
+- PostgreSQL credentials
+- Keycloak administrator credentials
+
+Deze gegevens zijn bewust niet bruikbaar gemaakt zodat de repository veilig gedeeld kan worden.
 
 ## Vereisten
 
@@ -599,6 +699,4 @@ Ontwikkeld als eindproject rond:
 - automation
 - security
 - identity management
-- infrastructure engineering
-- enterprise networking
 - Infrastructure as Code
