@@ -67,6 +67,7 @@
     src: "/tmp/keycloak/keycloak-{{ keycloak_version }}.tar.gz"
     dest: "{{ keycloak_install_dir }}"
     remote_src: true
+    creates: "{{ keycloak_install_dir }}/keycloak-{{ keycloak_version }}/bin/kc.sh"
 
 - name: Create symbolic link
   ansible.builtin.file:
