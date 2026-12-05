@@ -6,9 +6,5 @@
     owner: root
     group: named
     mode: "0640"
+    validate: named-checkconf %s
   notify: restart dns
-
-- name: Validate named.conf
-  ansible.builtin.command:
-    cmd: named-checkconf
-  changed_when: false
