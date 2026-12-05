@@ -6,9 +6,5 @@
     owner: root
     group: named
     mode: "0640"
+    validate: "named-checkzone {{ dns_zone_name }} %s"
   notify: restart dns
-
-- name: Validate DNS zone
-  ansible.builtin.command:
-    cmd: "named-checkzone {{ dns_zone_name }} /var/named/{{ dns_zone_name }}.zone"
-  changed_when: false

@@ -25,6 +25,7 @@
   become_user: "{{ keycloak_user }}"
   when: keycloak_conf.changed
   changed_when: true
+  notify: restart keycloak
 
 - name: Create /etc/keycloak directory
   ansible.builtin.file:

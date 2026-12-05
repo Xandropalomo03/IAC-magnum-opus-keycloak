@@ -1,321 +1,55 @@
-# Linux Baseline Role
+# linux_baseline
 
-## Beschrijving
+Gemeenschappelijke basisconfiguratie voor alle Linux-servers in de groep `linux`: pakketten, optionele
+updates, tijdzone, chrony, SELinux en firewalld met per host de open services. Andere rollen rekenen
+erop dat deze basis aanwezig is. Terug naar de [hoofd-README](../../README.md).
 
-De `linux_baseline` role configureert een consistente basisconfiguratie voor Linux-servers binnen het Magnum Opus-project.
+## Bestanden
 
-De role voert algemene systeemconfiguratie uit zoals:
+| Bestand | Inhoud | Gebruikt door |
+|---|---|---|
+| `tasks/main.yml` | Importeert de onderstaande taken in volgorde | `playbooks/linux_baseline.yml` |
+| `tasks/preflight.yml` | Controleert type en waarde van alle variabelen | `main.yml` |
+| `tasks/packages.yml` | Installeert `linux_baseline_packages` met `dnf` | `main.yml` |
+| `tasks/updates.yml` | `dnf` update van alle pakketten, alleen als `linux_baseline_manage_updates` aan staat | `main.yml` |
+| `tasks/timezone.yml` | Tijdzone via `community.general.timezone` | `main.yml` |
+| `tasks/chrony.yml` | Installeert en start `chronyd` | `main.yml` |
+| `tasks/selinux.yml` | SELinux-modus met beleid `targeted` | `main.yml` |
+| `tasks/firewall.yml` | Installeert en start firewalld, opent services | `main.yml` |
+| `handlers/main.yml` | Leeg | - |
+| `defaults/main.yml` | Standaardwaarden (zie hieronder) | de rol |
 
-- installeren van basispakketten
-- optioneel uitvoeren van systeemupdates
-- configureren van timezone
-- configureren van chrony/NTP
-- configureren van SELinux
-- configureren van firewalld
-- openen van noodzakelijke firewall services
+## Variabelen
 
-Deze role wordt gebruikt als gemeenschappelijke baseline voor alle Linux-machines binnen de infrastructuur, zoals:
+| Variabele | Standaard | Doel |
+|---|---|---|
+| `linux_baseline_packages` | `vim`, `curl`, `wget`, `git`, `unzip`, `tar`, `bind-utils`, `python3`, `python3-pip`, `firewalld` | Te installeren pakketten (niet leeg) |
+| `linux_baseline_timezone` | `Europe/Brussels` | Tijdzone |
+| `linux_baseline_manage_updates` | `false` | Alle updates installeren |
+| `linux_baseline_firewalld_enabled` | `true` | firewalld beheren |
+| `linux_baseline_firewall_services` | `["ssh"]` | firewalld-services die open moeten |
+| `linux_baseline_selinux_state` | `enforcing` | `enforcing`, `permissive` of `disabled` |
+| `linux_baseline_chrony_enabled` | `true` | chrony installeren en starten |
 
-- reverse proxy servers
-- Keycloak servers
-- database servers
-- DNS servers
+In dit project:
 
-De role is herbruikbaar gemaakt via variabelen zodat verschillende hosts aangepaste configuraties kunnen krijgen zonder de role zelf te wijzigen.
+- `inventories/lab/group_vars/linux/main.yml` zet de pakketlijst (met `bash-completion` erbij) en de tijdzone.
+- `inventories/lab/host_vars/` zet per host de firewalld-services: `proxy_keycloak` (ssh, http, https),
+  `database` (ssh, postgresql), `dns` (ssh, dns).
 
----
+## Uitbreiden
 
-# Structuur
+Een nieuwe basisinstelling wordt een nieuw takenbestand in `tasks/`, een `import_tasks` in `main.yml`,
+een standaardwaarde in `defaults/main.yml` en een controle in `preflight.yml`.
 
-```text
-roles/linux_baseline/
-├── defaults
-│   └── main.yml
-├── handlers
-│   └── main.yml
-├── README.md
-└── tasks
-    ├── chrony.yml
-    ├── firewall.yml
-    ├── main.yml
-    ├── packages.yml
-    ├── selinux.yml
-    ├── timezone.yml
-    └── updates.yml
-```
+## Tests
 
----
+Er zijn geen tests. `preflight.yml` valideert de invoer voordat er iets verandert.
 
-# Functionaliteit
+## Bekende beperkingen
 
-## 1. Installatie van basispakketten
+- Alleen voor distributies met `dnf`.
+- Een wijziging van de SELinux-modus van of naar `disabled` vraagt een herstart; de rol herstart niet.
+- `handlers/main.yml` is leeg.
 
-De role installeert standaard Linux tools die nodig zijn voor beheer en automation.
-
-Voorbeelden:
-
-- vim
-- curl
-- wget
-- git
-- unzip
-- python3
-- firewalld
-- bind-utils
-
-De lijst kan aangepast worden via:
-
-```yaml
-linux_baseline_packages:
-```
-
----
-
-## 2. Systeemupdates
-
-De role kan optioneel alle systeemupdates uitvoeren.
-
-Dit gebeurt via:
-
-```yaml
-linux_baseline_manage_updates: true
-```
-
-Omdat volledige updates veel tijd kunnen nemen tijdens development of testing, kan dit eenvoudig uitgeschakeld worden:
-
-```yaml
-linux_baseline_manage_updates: false
-```
-
----
-
-## 3. Timezone configuratie
-
-De role configureert de correcte systeemtimezone.
-
-Voor dit project:
-
-```yaml
-linux_baseline_timezone: Europe/Brussels
-```
-
-Dit zorgt ervoor dat:
-
-- logs correct zijn
-- chrony correct werkt
-- certificaten correcte timestamps hebben
-- troubleshooting eenvoudiger wordt
-
----
-
-## 4. Chrony configuratie
-
-Chrony zorgt voor correcte tijdssynchronisatie via NTP.
-
-Correcte tijd is essentieel voor:
-
-- TLS certificaten
-- Keycloak tokens
-- Kerberos/OAuth/OIDC
-- logging
-- database consistentie
-
-De role:
-
-- installeert chrony
-- activeert de service
-- start de service automatisch
-
----
-
-## 5. SELinux configuratie
-
-SELinux wordt geconfigureerd via:
-
-```yaml
-linux_baseline_selinux_state:
-```
-
-Mogelijke waarden:
-
-- enforcing
-- permissive
-- disabled
-
-Voor productie is `enforcing` aanbevolen.
-
-SELinux helpt bij:
-
-- beperken van privilege escalation
-- beschermen van services
-- containment van compromittering
-
----
-
-## 6. Firewall configuratie
-
-De role configureert `firewalld`.
-
-### Waarom firewalld?
-
-Omdat dit de standaard firewall is op AlmaLinux/RHEL-systemen.
-
-Voordelen:
-
-- centraal beheer
-- idempotent via Ansible modules
-- services gebaseerd beheer
-- eenvoudiger beheer dan raw nftables/iptables
-
----
-
-## 7. Firewall services openen
-
-Services worden geopend via:
-
-```yaml
-linux_baseline_firewall_services:
-```
-
-Bijvoorbeeld:
-
-```yaml
-linux_baseline_firewall_services:
-  - ssh
-  - http
-  - https
-```
-
-Dit zorgt ervoor dat enkel noodzakelijke services bereikbaar zijn.
-
----
-
-# Variabelen
-
-## defaults/main.yml
-
-```yaml
-linux_baseline_packages:
-  - vim
-  - curl
-  - wget
-  - git
-  - unzip
-  - tar
-  - bind-utils
-  - python3
-  - python3-pip
-  - firewalld
-  - bash-completion
-
-linux_baseline_timezone: "Europe/Brussels"
-
-linux_baseline_manage_updates: false
-
-linux_baseline_firewalld_enabled: true
-
-linux_baseline_firewall_services:
-  - ssh
-
-linux_baseline_selinux_state: enforcing
-
-linux_baseline_chrony_enabled: true
-```
-
----
-
-# Voorbeeld group_vars
-
-## inventories/lab/group_vars/linux.yml
-
-```yaml
-linux_baseline_packages:
-  - vim
-  - curl
-  - wget
-  - git
-  - unzip
-  - tar
-  - bind-utils
-  - python3
-  - python3-pip
-  - firewalld
-  - bash-completion
-
-linux_baseline_timezone: Europe/Brussels
-
-linux_baseline_firewall_services:
-  - ssh
-```
-
----
-
-# Voorbeeld playbook
-
-```yaml
----
-- name: Configure Linux baseline
-  hosts: linux
-
-  roles:
-    - linux_baseline
-```
-
----
-
-# Idempotentie
-
-De role gebruikt zoveel mogelijk native Ansible modules:
-
-- ansible.builtin.dnf
-- ansible.posix.firewalld
-- community.general.timezone
-- ansible.posix.selinux
-- ansible.builtin.systemd
-
-Hierdoor blijft de role:
-
-- reproduceerbaar
-- veilig opnieuw uitvoerbaar
-- consistent
-- geschikt voor Infrastructure as Code
-
----
-
-# Gebruik binnen het Magnum Opus-project
-
-Deze role vormt de basislaag voor alle Linux-systemen in de infrastructuur.
-
-De role zorgt ervoor dat:
-
-- alle servers consistent geconfigureerd zijn
-- security-basics aanwezig zijn
-- netwerktoegang gecontroleerd wordt
-- toekomstige roles kunnen vertrouwen op een voorspelbare omgeving
-
-Deze baseline ondersteunt later:
-
-- Keycloak deployment
-- reverse proxy deployment
-- PostgreSQL deployment
-- interne DNS services
-- TLS configuratie
-- monitoring/logging uitbreiding
-
----
-
-# Toekomstige uitbreidingen
-
-Mogelijke uitbreidingen:
-
-- auditd configuratie
-- fail2ban
-- SSH hardening
-- unattended security updates
-- sysctl hardening
-- journald configuratie
-- rsyslog forwarding
-- node exporter installatie
-- podman/docker baseline
-
----
+Zie ook: [postgresql](../postgresql/README.md), [keycloak](../keycloak/README.md), [dns](../dns/README.md).
