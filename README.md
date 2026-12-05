@@ -1,264 +1,132 @@
-# Magnum Opus – Infrastructure as Code Keycloak Platform
+<h1 align="center">Magnum Opus: Keycloak Infrastructure as Code</h1>
 
-## Beschrijving
+<p align="center">
+  Ansible-project dat een Keycloak-identity provider met een aparte PostgreSQL-database uitrolt in een lab achter pfSense,
+  <br />
+  bereikbaar voor de Ansible control node via een Tailscale subnet router in plaats van open WAN-poorten.
+</p>
 
-Dit project automatiseert de deployment van een volledige authenticatie-infrastructuur met behulp van:
-
-- Ansible
-- Keycloak
-- PostgreSQL
-- pfSense
-- Tailscale
-- AlmaLinux
-
-Het doel van dit project was het bouwen van een modulaire, herbruikbare en uitbreidbare Infrastructure as Code omgeving waarin een enterprise-grade Identity Provider volledig automatisch kan worden gedeployed.
-
-De infrastructuur werd opgebouwd volgens Infrastructure as Code principes waarbij:
-
-- servers automatisch geconfigureerd worden
-- netwerktoegang automatisch geregeld wordt
-- authenticatie centraal beheerd wordt
-- deployments reproduceerbaar blijven
-- toekomstige uitbreidingen eenvoudig mogelijk zijn
+<p align="center">
+  <img src="https://img.shields.io/badge/Ansible-IaC-EE0000.svg" alt="Ansible" />
+  <img src="https://img.shields.io/badge/Keycloak-26.2.5-4d4d4d.svg" alt="Keycloak 26.2.5" />
+</p>
 
 ---
 
-# Projectdoelen
+## Waarom dit project
 
-De belangrijkste doelstellingen van dit project waren:
+Een identity provider zoals Keycloak met de hand opzetten betekent: Java installeren, Keycloak downloaden,
+een database klaarzetten, `keycloak.conf` schrijven, een systemd-service maken, firewallregels openen en
+daarna in de admin console een realm, gebruikers en een client aanklikken. Daar komt in dit lab nog bij
+dat de servers achter een pfSense-firewall staan en van buitenaf niet bereikbaar zijn. Elke herinstallatie
+is opnieuw hetzelfde handwerk, en een vergeten stap valt pas op als iets niet werkt.
 
-- automatische deployment van Keycloak
-- centrale authenticatie-infrastructuur voorzien
-- veilige toegang tot interne infrastructuur realiseren
-- modulaire Ansible roles ontwikkelen
-- infrastructuur volledig reproduceerbaar maken
-- enterprise architectuurprincipes toepassen
-- uitbreidbaarheid voorzien voor toekomstige security-uitbreidingen
+Dit project legt die stappen vast als Ansible-rollen en playbooks. Elke rol doet één ding (firewall,
+basisconfiguratie, database, Keycloak, ...) en wordt via variabelen in de inventory ingesteld. Voor de
+toegang tot het interne netwerk gebruikt het een tijdelijke bootstrap: een port forward op pfSense wordt
+geopend, een interne server wordt Tailscale subnet router, de control node komt in hetzelfde tailnet en
+daarna wordt de port forward weer verwijderd.
 
----
+Voor die externe toegang zijn deze opties overwogen:
 
-# Gebruikte Technologieën
+| Optie | Nadeel volgens het ontwerp | Gekozen |
+|---|---|---|
+| Permanente port forwarding | Blijvende WAN-opening, groter aanvalsoppervlak | Nee (alleen tijdelijk tijdens de bootstrap) |
+| Port knocking | Complex beheer, moeilijk te automatiseren | Nee |
+| Bastion host | Extra server om te onderhouden en te hardenen | Nee |
+| Tailscale (WireGuard-gebaseerd) | Vereist een Tailscale-account en auth key | Ja |
 
-| Technologie | Doel |
-|---|---|
-| Ansible | Infrastructure as Code automation |
-| Keycloak | Identity Provider |
-| PostgreSQL | Backend database |
-| pfSense | Firewall en netwerkbeheer |
-| Tailscale | Secure overlay netwerk |
-| AlmaLinux 9 | Linux servers |
-| systemd | Service management |
-| firewalld | Linux firewall |
-| GitHub | Versiebeheer |
+Het project is gebouwd als Magnum Opus, een eindproject rond automatisering, security, identity management
+en Infrastructure as Code.
 
----
+## Projectdoelen
 
-# Architectuur
+- Keycloak automatisch uitrollen.
+- Een centrale authenticatie-infrastructuur voorzien.
+- Veilige toegang tot de interne infrastructuur realiseren, zonder permanente WAN-openingen.
+- Modulaire, herbruikbare Ansible-rollen ontwikkelen die via variabelen worden ingesteld.
+- De infrastructuur reproduceerbaar maken.
+- Enterprise-architectuurprincipes toepassen, zoals een aparte databaseserver en logische inventory-groepen.
+- Ruimte laten voor latere security-uitbreidingen.
 
-## Netwerkstructuur
+## Onderdelen
 
-```text
-                         INTERNET
-                              │
-                              │
-                    ┌─────────────────┐
-                    │  Control Node   │
-                    │  (Ansible)      │
-                    └─────────────────┘
-                              │
-                       Tailscale VPN
-                              │
-                ┌────────────────────────┐
-                │       pfSense          │
-                │        Firewall        │
-                └────────────────────────┘
-                              │
-                    Internal LAN Network
-                              │
-     ┌─────────────┬─────────────┬─────────────┐
-     │             │             │             │
-┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐
-│ Keycloak │ │PostgreSQL│ │ DNS + TS │ │ Future   │
-│  Server  │ │ Database │ │  Router  │ │ Reverse  │
-│          │ │          │ │          │ │  Proxy   │
-└──────────┘ └──────────┘ └──────────┘ └──────────┘
+| Rol | Wat het doet | Playbook |
+|---|---|---|
+| [`pfsense_initialize`](roles/pfsense_initialize/README.md) | Hostname, domein, DNS-servers, tijdzone, packages, host-aliassen en DNS resolver op pfSense | `playbooks/pfsense_initialize.yml` |
+| [`pfsense_portforward`](roles/pfsense_portforward/README.md) | Eén NAT port forward (met gekoppelde pass-regel) aanmaken of verwijderen | `playbooks/pfsense_portforward.yml` |
+| [`tailscale_router`](roles/tailscale_router/README.md) | IP forwarding aanzetten en Tailscale installeren via `artis3n.tailscale.machine` | `playbooks/tailscale_router.yml` |
+| [`linux_baseline`](roles/linux_baseline/README.md) | Basispakketten, optionele updates, tijdzone, chrony, SELinux en firewalld | `playbooks/linux_baseline.yml` |
+| [`postgresql`](roles/postgresql/README.md) | PostgreSQL installeren, netwerktoegang instellen, databases en gebruikers aanmaken | `playbooks/postgresql.yml` |
+| [`keycloak`](roles/keycloak/README.md) | Java 21 en Keycloak installeren, configureren als systemd-service, testrealm, testgebruikers en `demo-app`-client aanmaken | `playbooks/keycloak.yml` |
+| [`reverse_proxy`](roles/reverse_proxy/README.md) | Nginx als reverse proxy met virtual hosts uit de inventory | `playbooks/reverse_proxy.yml` |
+| [`dns`](roles/dns/README.md) | BIND-DNS-server met één zone en records uit de inventory | `playbooks/dns.yml` |
+
+`reverse_proxy` en `dns` zijn wel aanwezig, maar staan in `playbooks/totaal.yml` uitgecommentarieerd.
+
+## Hoe het werkt
+
+```mermaid
+graph TB
+    subgraph wan ["Buiten het lab"]
+        control(["Ansible control node<br/>ansible.cfg, inventories/lab"])
+        tailnet(("Tailscale tailnet"))
+    end
+
+    subgraph lab ["Lab-netwerk 192.168.1.0/24"]
+        direction TB
+        pfsense["pfSense<br/>pfsense_initialize, pfsense_portforward"]
+        dns["dns (192.168.1.13)<br/>tailscale_router, linux_baseline"]
+        kc["proxy_keycloak (192.168.1.11)<br/>linux_baseline, keycloak"]
+        db[("database (192.168.1.12)<br/>linux_baseline, postgresql")]
+    end
+
+    control -->|"SSH (pfsensible.core)"| pfsense
+    control -.->|"bootstrap: SSH via WAN-poort 2222"| pfsense
+    pfsense -.->|"tijdelijke port forward naar :22"| dns
+    dns -->|"adverteert 192.168.1.0/24"| tailnet
+    control -->|"lid met --accept-routes"| tailnet
+    tailnet -->|"SSH naar interne hosts"| kc
+    tailnet --> db
+    kc -->|"JDBC :5432"| db
+
+    classDef ctrl fill:#1f6feb,stroke:#0b3d91,color:#fff
+    classDef net fill:#8250df,stroke:#4c2889,color:#fff
+    classDef fw fill:#cf222e,stroke:#82071e,color:#fff
+    classDef host fill:#2da44e,stroke:#116329,color:#fff
+    classDef data fill:#bf8700,stroke:#7d4e00,color:#fff
+    class control ctrl
+    class tailnet net
+    class pfsense fw
+    class dns,kc host
+    class db data
 ```
 
----
+`playbooks/totaal.yml` voert alles in deze volgorde uit:
 
-# Belangrijke Ontwerpkeuzes
+1. **pfSense initialiseren** (`pfsense_initialize`).
+2. **Tijdelijke port forward openen** (`pfsense_portforward`): WAN-poort 2222 naar poort 22 van de host `dns`.
+3. **Subnet router opzetten** (`tailscale_router` op `dns`): de verbinding loopt via het WAN-adres van pfSense en poort 2222. De router adverteert `192.168.1.0/24` en zichzelf als exit node.
+4. **Control node in het tailnet** (`artis3n.tailscale.machine` op `localhost` met `--accept-routes`).
+5. **Connectiviteit testen** met `ansible.builtin.ping` naar alle hosts in `linux`, nu via de normale inventory-adressen.
+6. **Port forward verwijderen** (`pfsense_portforward` met `pfsense_portforward_state: absent`).
+7. **Linux baseline**, **PostgreSQL** en **Keycloak** uitrollen.
 
-## Waarom aparte servergroepen?
+Keycloak en de reverse proxy draaien op dezelfde host (`proxy_keycloak`), maar zitten in aparte
+inventory-groepen (`keycloak` en `proxy`). Zo kan een dienst later naar een andere host verhuizen door
+alleen `inventories/lab/hosts.yml` aan te passen.
 
-De inventory werd bewust opgebouwd met logische groepen:
+### Automatische route-goedkeuring in Tailscale
 
-```yaml
-proxy:
-  hosts:
-    proxy_keycloak:
-
-keycloak:
-  hosts:
-    proxy_keycloak:
-```
-
-Hoewel proxy en Keycloak momenteel op dezelfde machine draaien, maakt deze structuur het mogelijk om later eenvoudig services te verplaatsen zonder playbooks of roles aan te passen.
-
-Dit verhoogt:
-
-- schaalbaarheid
-- flexibiliteit
-- onderhoudbaarheid
-- herbruikbaarheid
-
----
-
-# Waarom Tailscale?
-
-Tijdens het ontwerp werden meerdere methodes onderzocht om veilige externe toegang mogelijk te maken:
-
-## Onderzochte opties
-
-### Port forwarding
-
-Nadelen:
-
-- permanente WAN-openingen
-- verhoogd aanvalsoppervlak
-- minder veilig
-
----
-
-### Port knocking
-
-Voordelen:
-
-- verborgen SSH toegang
-
-Nadelen:
-
-- complex beheer
-- minder schaalbaar
-- moeilijker automatiseerbaar
-
----
-
-### Bastion host
-
-Voordelen:
-
-- centrale toegangspoort
-
-Nadelen:
-
-- extra infrastructuur
-- bijkomende hardening nodig
-- extra onderhoud
-
----
-
-### VPN-oplossingen
-
-Er werd uiteindelijk gekozen voor Tailscale omdat:
-
-- WireGuard-gebaseerd
-- zeer eenvoudig beheer
-- automatische NAT traversal
-- veilige overlay networking
-- geen permanente WAN-openingen nodig
-- perfect combineerbaar met Infrastructure as Code
-
----
-
-# Tailscale Bootstrap Workflow
-
-Een belangrijk onderdeel van het project was het volledig automatiseren van Tailscale toegang.
-
-Hiervoor werd een tijdelijke bootstrap workflow ontwikkeld.
-
-## Workflow
-
-1. tijdelijke pfSense port forward openen
-2. Tailscale router installeren
-3. control node verbinden met Tailscale
-4. interne routes automatisch gebruiken
-5. tijdelijke port forward verwijderen
-
----
-
-# Bootstrap Playbook
-
-```yaml
----
-- name: Configure bootstrap access
-  hosts: firewall
-
-  roles:
-    - pfsense_portforward
-
-- name: Bootstrap Tailscale subnet router
-  hosts: dns
-
-  vars:
-    ansible_host: "{{ hostvars['pfsense']['ansible_host'] }}"
-    ansible_port: "{{ hostvars['pfsense']['pfsense_portforward_wan_port'] }}"
-    ansible_user: user
-
-  roles:
-    - tailscale_router
-
-- name: Join control node to Tailscale
-  hosts: localhost
-
-  vars:
-    tailscale_args: "--accept-routes --reset"
-
-  roles:
-    - artis3n.tailscale.machine
-
-- name: Test normal inventory connectivity
-  hosts: linux
-
-  tasks:
-    - name: Test connectivity
-      ansible.builtin.ping:
-
-- name: Remove bootstrap port forward
-  hosts: firewall
-
-  vars:
-    pfsense_portforward_state: absent
-
-  roles:
-    - pfsense_portforward
-```
-
----
-
-# Waarom deze aanpak?
-
-Deze aanpak zorgt ervoor dat:
-
-- de gebruiker enkel correcte inventory hosts moet invullen
-- playbooks niet aangepast moeten worden
-- bootstrap volledig geautomatiseerd verloopt
-- geen permanente open WAN-poorten nodig zijn
-- deployments veiliger verlopen
-
----
-
-# Automatische Route Approval
-
-Om manuele goedkeuring van subnet routes te vermijden werd gebruik gemaakt van Tailscale ACL configuratie.
-
-## Access Control Configuratie
+Om de geadverteerde route en de exit node niet manueel te moeten goedkeuren, gebruikt het ontwerp
+`autoApprovers` in de Tailscale-ACL voor `tag:router`. Die ACL staat niet in deze repo; ze wordt in de
+Tailscale-beheeromgeving ingesteld:
 
 ```json
 {
   "tagOwners": {
     "tag:router": ["autogroup:admin"]
   },
-
   "autoApprovers": {
     "routes": {
       "192.168.1.0/24": ["tag:router"]
@@ -268,435 +136,186 @@ Om manuele goedkeuring van subnet routes te vermijden werd gebruik gemaakt van T
 }
 ```
 
-Hierdoor worden:
+## Status
 
-- subnet routes
-- exit node configuraties
+Werkend en via `playbooks/totaal.yml` uitgerold:
 
-automatisch goedgekeurd.
+- pfSense-automatisering (initialisatie en de tijdelijke port forward);
+- de Tailscale-infrastructuur (subnet router en control node in het tailnet);
+- de Linux baseline;
+- de PostgreSQL-backend;
+- de Keycloak-deployment met testrealm, testgebruikers en de client `demo-app`, getest met een login in de browser.
 
----
+Aanwezig maar nog niet in `totaal.yml` opgenomen: de rollen [`reverse_proxy`](roles/reverse_proxy/README.md)
+(Nginx, alleen HTTP) en [`dns`](roles/dns/README.md) (BIND met de zone `lab.local`).
 
-# Waarom een Linux Baseline belangrijk is
+### Gepland
 
-De `linux_baseline` role vormt de fundering van alle Linux servers.
+- **Reverse proxy afwerken:** TLS-terminatie en routering op hostnaam voor Keycloak (de vhost
+  `auth.lab.local` staat al in `inventories/lab/group_vars/proxy/main.yml`).
+- **DNS-integratie:** interne records en hostnaamresolutie in gebruik nemen en split DNS.
+- **DMZ:** een volledig gescheiden DMZ-netwerk. Het plan is een extra fysieke netwerkadapter, een aparte
+  DMZ-interface op pfSense, de reverse proxy in de DMZ en gecontroleerd doorsturen naar de interne diensten.
+  Dat geeft betere netwerksegmentatie, een extra beveiligingslaag, minder laterale beweging en
+  gecontroleerde toegang tot interne diensten.
 
-Deze baseline zorgt ervoor dat:
+```mermaid
+graph TB
+    internet(["Internet"])
+    pfsense["pfSense"]
+    subgraph dmz ["DMZ (gepland)"]
+        proxy["Reverse proxy"]
+    end
+    subgraph lan ["Intern LAN"]
+        kc["Keycloak"]
+        db[("PostgreSQL")]
+    end
+    internet --> pfsense
+    pfsense --> proxy
+    pfsense --> lan
+    proxy -->|"gecontroleerd doorsturen"| kc
+    kc --> db
 
-- alle servers consistent geconfigureerd zijn
-- toekomstige roles op een voorspelbare omgeving kunnen rekenen
-- security-basics aanwezig zijn
-- troubleshooting eenvoudiger wordt
-- deployments betrouwbaarder verlopen
-
-De baseline configureert onder andere:
-
-- basispackages
-- timezone
-- chrony/NTP
-- firewalld
-- SELinux
-- updates
-
----
-
-# Projectstructuur
-
-```text
-.
-├── inventories
-├── playbooks
-├── roles
-│   ├── linux_baseline
-│   ├── keycloak
-│   ├── postgresql
-│   ├── tailscale_router
-│   ├── pfsense_initialize
-│   └── pfsense_portforward
-├── group_vars
-├── host_vars
-└── README.md
+    classDef fw fill:#cf222e,stroke:#82071e,color:#fff
+    classDef host fill:#2da44e,stroke:#116329,color:#fff
+    classDef data fill:#bf8700,stroke:#7d4e00,color:#fff
+    classDef ext fill:#1f6feb,stroke:#0b3d91,color:#fff
+    class internet ext
+    class pfsense fw
+    class proxy,kc host
+    class db data
 ```
 
----
-
-# Inventory Structuur
-
-```yaml
-all:
-  children:
-
-    firewall:
-      hosts:
-        pfsense:
-          ansible_host: 10.0.92.120
-
-    linux:
-      hosts:
-        proxy_keycloak:
-          ansible_host: 192.168.1.11
-
-        database:
-          ansible_host: 192.168.1.12
-
-        dns:
-          ansible_host: 192.168.1.13
-
-    proxy:
-      hosts:
-        proxy_keycloak:
-
-    keycloak:
-      hosts:
-        proxy_keycloak:
-
-    databases:
-      hosts:
-        database:
-
-    dns_servers:
-      hosts:
-        dns:
-```
-
----
-
-# Keycloak Deployment
-
-De Keycloak role configureert:
-
-- Java 21
-- Keycloak installatie
-- PostgreSQL verbinding
-- systemd service
-- optimized build
-- test realm
-- test users
-- demo client
-
----
-
-# Testomgeving
-
-De deployment maakt automatisch volgende resources aan:
-
-## Realm
-
-```text
-testrealm
-```
-
----
-
-## Gebruikers
-
-```text
-testuser1
-testuser2
-```
-
----
-
-## Demo Client
-
-```text
-demo-app
-```
-
----
-
-# PostgreSQL
-
-PostgreSQL werd gekozen omdat:
-
-- officieel aanbevolen door Keycloak
-- enterprise-grade
-- stabiel
-- performant
-- schaalbaar
-
-De database draait bewust apart van Keycloak voor:
-
-- betere security
-- schaalbaarheid
-- eenvoudiger onderhoud
-
----
-
-# Reproduceerbaarheid
-# Ansible Vault Configuratie
-
-De repository bevat een versleutelde `vault.yml`.
-
-Deze vault kan niet gebruikt worden omdat de originele vault password niet gedeeld wordt.
-
-Na het clonen van de repository moet een nieuwe vault aangemaakt worden.
-
----
-
-## Stap 1 - Clone de repository
-
-```bash
-git clone <repository-url>
-cd IAC-magnum-opus-keycloak
-```
-
----
-
-## Stap 2 - Verwijder de bestaande vault
-
-```bash
-rm inventories/lab/group_vars/all/vault.yml
-```
-
----
-
-## Stap 3 - Maak een vault password bestand
-
-```bash
-nano .vault-pass
-```
-
-Voorbeeld:
-
-```text
-MijnSterkVaultWachtwoord123!
-```
-
-Beveilig het bestand:
-
-```bash
-chmod 600 .vault-pass
-```
-
----
-
-## Stap 4 - Maak een nieuwe vault
-
-```bash
-ansible-vault create inventories/lab/group_vars/all/vault.yml
-```
-
-Omdat `ansible.cfg` reeds een `vault_password_file` bevat zal Ansible automatisch `.vault-pass` gebruiken.
-
----
-
-## Stap 5 - Voeg volgende variabelen toe
-
-```yaml
-vault_pfsense_password: "CHANGEME"
-
-vault_linux_password: "CHANGEME"
-
-vault_tailscale_auth_key: "tskey-auth-xxxxxxxxxxxxxxxx"
-
-vault_keycloak_db_password: "SUPER_SECRET_PASSWORD"
-
-vault_keycloak_admin_password: "SUPER_SECRET_ADMIN_PASSWORD"
-```
-
----
-
-## Stap 6 - Vault later wijzigen
-
-```bash
-ansible-vault edit inventories/lab/group_vars/all/vault.yml
-```
-
----
-
-## Stap 7 - Vault bekijken
-
-```bash
-ansible-vault view inventories/lab/group_vars/all/vault.yml
-```
-
----
-
-# Waarom wordt de vault niet gedeeld?
-
-De originele vault bevatte gevoelige gegevens zoals:
-
-- pfSense administrator wachtwoorden
-- Linux sudo wachtwoorden
-- Tailscale authenticatiesleutels
-- PostgreSQL credentials
-- Keycloak administrator credentials
-
-Deze gegevens zijn bewust niet bruikbaar gemaakt zodat de repository veilig gedeeld kan worden.
-
-## Vereisten
+### Leerpunten
+
+Het project leverde inzichten op rond Infrastructure as Code, netwerksegmentatie, security-architectuur,
+identity management, het ontwerp van automatisering, modulaire rollen, idempotentie en veilige remote toegang.
+
+## Tech stack
+
+| Laag | Technologie |
+|---|---|
+| Automatisering | Ansible (playbooks, rollen, Ansible Vault) |
+| Collections | `ansible.posix`, `community.general`, `community.postgresql`, `pfsensible.core`, `artis3n.tailscale` (zie `requirements.yml`) |
+| Firewall | pfSense (beheerd via `pfsensible.core`) |
+| Remote toegang | Tailscale (subnet router en exit node) |
+| Servers | Linux met `dnf`, firewalld, SELinux, chrony en systemd (de documentatie noemt AlmaLinux 9) |
+| Identity provider | Keycloak 26.2.5 op Java 21 (OpenJDK) |
+| Database | PostgreSQL (`postgresql-server` uit de distributie-repository) |
+| Optioneel | Nginx (reverse proxy), BIND (DNS) |
+
+## Gebruiken
+
+### Vereisten
+
+- Een Ansible control node met SSH-toegang. De inventory verwacht de sleutel `~/.ssh/id_ed25519_iac`
+  (zie `inventories/lab/group_vars/all/all.yml`).
+- Een pfSense-firewall met SSH ingeschakeld en Python op `/usr/local/bin/python3.11`
+  (zie `inventories/lab/group_vars/firewall/main.yml`).
+- Linux-servers met de gebruiker `user` en sudo-rechten (zie `inventories/lab/group_vars/linux/main.yml`).
+- Een Tailscale-account met een auth key en de ACL hierboven.
+
+De IP-adressen in [`inventories/lab/hosts.yml`](inventories/lab/hosts.yml) en de group_vars zijn die van het
+eigen lab; pas ze aan aan de eigen omgeving.
 
 ### Collections installeren
 
 ```bash
-ansible-galaxy collection install pfsensible.core
-ansible-galaxy collection install community.postgresql
-ansible-galaxy collection install ansible.posix
+ansible-galaxy collection install -r requirements.yml
 ```
 
----
+`ansible.cfg` zet `collections_paths = collections`, dus de collections komen in een lokale map `collections/`.
 
-### Externe role installeren
+### Ansible Vault instellen
+
+`inventories/lab/group_vars/all/vault.yml` is versleuteld met het vault-wachtwoord van de auteur en is dus
+niet bruikbaar voor anderen. `ansible.cfg` leest het vault-wachtwoord uit `./.vault-pass`; dat bestand staat
+in `.gitignore`.
 
 ```bash
-ansible-galaxy role install artis3n.tailscale.machine
+rm inventories/lab/group_vars/all/vault.yml
+# zet een eigen vault-wachtwoord in .vault-pass
+chmod 600 .vault-pass
+ansible-vault create inventories/lab/group_vars/all/vault.yml
 ```
 
----
+De inventory verwijst naar deze vault-variabelen:
 
-# Basis Deployment Volgorde
+| Variabele | Gebruikt in |
+|---|---|
+| `vault_linux_password` | `group_vars/linux/main.yml`, `host_vars/localhost.yml` (sudo-wachtwoord) |
+| `vault_tailscale_auth_key` | `group_vars/linux/main.yml`, `host_vars/localhost.yml` |
+| `vault_keycloak_db_password` | `group_vars/databases/main.yml` (wachtwoord van de databasegebruiker `keycloak`) |
 
-## 1. Linux baseline
+Achteraf aanpassen of bekijken gaat met `ansible-vault edit` en `ansible-vault view` op hetzelfde bestand.
+
+De Keycloak-wachtwoorden (admin, database, testgebruikers) staan niet in de vault maar in
+`inventories/lab/group_vars/keycloak/main.yml`. Zie [Bekende beperkingen](#bekende-beperkingen).
+
+### Uitrollen
+
+Alles in één keer, inclusief de Tailscale-bootstrap:
 
 ```bash
-ansible-playbook playbooks/linux_baseline.yml
+ansible-playbook playbooks/totaal.yml
 ```
 
----
-
-## 2. pfSense initialisatie
+Of per onderdeel:
 
 ```bash
 ansible-playbook playbooks/pfsense_initialize.yml
-```
-
----
-
-## 3. Tailscale bootstrap
-
-```bash
-ansible-playbook playbooks/bootstrap_tailscale.yml
-```
-
----
-
-## 4. PostgreSQL deployment
-
-```bash
+ansible-playbook playbooks/tailscale_router.yml   # port forward, subnet router, control node, port forward weg
+ansible-playbook playbooks/linux_baseline.yml
 ansible-playbook playbooks/postgresql.yml
-```
-
----
-
-## 5. Keycloak deployment
-
-```bash
 ansible-playbook playbooks/keycloak.yml
 ```
 
----
+`playbooks/pfsense_portforward.yml` draait `pfsense_initialize` en zet daarna de port forward, zonder de
+rest van de bootstrap.
 
-# Toekomstige Uitbreidingen
+### Resultaat
 
-## Reverse Proxy
+Na `playbooks/keycloak.yml` draait Keycloak op poort 8080 van `proxy_keycloak` (management en health op
+poort 9000), met:
 
-Geplande uitbreiding:
+- de realm `testrealm`;
+- de gebruikers uit `keycloak_users` (in het lab `testuser1` en `testuser2`);
+- de publieke client `demo-app`.
 
-- NGINX
-- HAProxy
-- TLS termination
-- hostname-based routing
+De account console voor eindgebruikers staat op `http://<keycloak_hostname>:8080/realms/testrealm/account`.
 
----
-
-## DNS Integratie
-
-Geplande uitbreiding:
-
-- interne DNS records
-- automatische hostname resolutie
-- split DNS
-
----
-
-# Geplande DMZ Architectuur
-
-De uiteindelijke doelarchitectuur was een volledig gescheiden DMZ netwerk.
-
-Hiervoor was het plan om:
-
-- een extra fysieke netwerkadapter toe te voegen
-- een aparte DMZ interface op pfSense te configureren
-- reverse proxies in de DMZ te plaatsen
-- verkeer gecontroleerd door te sturen naar interne services
-
-## Geplande Architectuur
+## Projectstructuur
 
 ```text
-INTERNET
-    │
-    ▼
-┌─────────────┐
-│   pfSense   │
-└─────────────┘
-    │
- ┌──┴───────┐
- │          │
- ▼          ▼
-DMZ       Internal LAN
- │             │
- ▼             ▼
-Reverse      Keycloak
-Proxy        PostgreSQL
+.
+├── ansible.cfg              inventory, roles_path, vault-wachtwoordbestand, privilege escalation
+├── requirements.yml         benodigde Ansible collections
+├── inventories/lab/
+│   ├── hosts.yml            hosts en groepen
+│   ├── group_vars/          variabelen per groep (all, databases, dns_servers, firewall, keycloak, linux, proxy)
+│   └── host_vars/           variabelen per host (vooral firewalld-services)
+├── playbooks/               één playbook per rol, plus totaal.yml
+└── roles/                   acht rollen, elk met een eigen README
 ```
 
----
+## Bekende beperkingen
 
-# Waarom een DMZ?
+- Er zijn geen tests, linting of CI-workflows.
+- `inventories/lab/group_vars/keycloak/main.yml` bevat het Keycloak-admin-wachtwoord, het
+  databasewachtwoord en de wachtwoorden van de testgebruikers in platte tekst. Het databasewachtwoord
+  daar moet overeenkomen met `vault_keycloak_db_password`, anders kan Keycloak niet verbinden.
+- De zone-template van de `dns`-rol bevat een vast IP-adres en een vast serienummer.
+- Keycloak draait over HTTP; TLS en de reverse proxy voor Keycloak zijn nog niet ingeschakeld (zie [Gepland](#gepland)).
 
-Een DMZ zorgt voor:
+## Documentatie
 
-- betere netwerksegmentatie
-- extra beveiligingslaag
-- beperking van laterale beweging
-- gecontroleerde toegang tot interne services
-
-Dit zou de infrastructuur dichter bij een echte enterprise omgeving brengen.
-
----
-
-# Wat werd uiteindelijk gerealiseerd?
-
-Volledig werkende:
-
-- Keycloak deployment
-- PostgreSQL backend
-- Tailscale infrastructuur
-- pfSense automation
-- Linux baseline automation
-- test realm deployment
-- test users
-- demo application client
-
-Alles werd succesvol getest via browser login.
-
----
-
-# Belangrijke Leerpunten
-
-Tijdens dit project werden belangrijke inzichten opgedaan rond:
-
-- Infrastructure as Code
-- netwerksegmentatie
-- security architectuur
-- identity management
-- automation design
-- role modulariteit
-- idempotentie
-- veilige remote access
-
----
-
-
-# Auteur
-
-Xandro Palomo Fernandez
-Magnum Opus – Infrastructure as Code Keycloak Platform
-
-Ontwikkeld als eindproject rond:
-
-- automation
-- security
-- identity management
-- Infrastructure as Code
+| Document | Inhoud |
+|---|---|
+| [roles/pfsense_initialize/README.md](roles/pfsense_initialize/README.md) | Basisinstellingen, packages, aliassen en DNS resolver op pfSense |
+| [roles/pfsense_portforward/README.md](roles/pfsense_portforward/README.md) | Tijdelijke NAT port forward voor de bootstrap |
+| [roles/tailscale_router/README.md](roles/tailscale_router/README.md) | IP forwarding en Tailscale subnet router |
+| [roles/linux_baseline/README.md](roles/linux_baseline/README.md) | Gemeenschappelijke basisconfiguratie van de Linux-servers |
+| [roles/postgresql/README.md](roles/postgresql/README.md) | PostgreSQL-server, netwerktoegang, databases en gebruikers |
+| [roles/keycloak/README.md](roles/keycloak/README.md) | Keycloak-installatie, configuratie, service en testrealm |
+| [roles/reverse_proxy/README.md](roles/reverse_proxy/README.md) | Nginx reverse proxy met virtual hosts |
+| [roles/dns/README.md](roles/dns/README.md) | BIND-DNS-server met één zone |

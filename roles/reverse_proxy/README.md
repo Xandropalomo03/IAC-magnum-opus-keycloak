@@ -1,239 +1,51 @@
-# Reverse Proxy Role
+# reverse_proxy
 
-## Beschrijving
+Installeert Nginx en maakt per item in `reverse_proxy_sites` een virtual host die verkeer doorstuurt naar
+een upstream. De rol is aanwezig, maar staat in `playbooks/totaal.yml` uitgecommentarieerd; ze draait
+alleen via `playbooks/reverse_proxy.yml`. Terug naar de [hoofd-README](../../README.md).
 
-De `reverse_proxy` role installeert en configureert een generieke Nginx reverse proxy op Linux-systemen.
+## Bestanden
 
-De role is ontworpen om herbruikbaar en flexibel te zijn. De configuratie van virtual hosts en upstream applicaties gebeurt volledig via variabelen in de inventory (`group_vars` of `host_vars`), zodat dezelfde role gebruikt kan worden voor verschillende toepassingen zoals:
+| Bestand | Inhoud | Gebruikt door |
+|---|---|---|
+| `tasks/main.yml` | Importeert `install`, `configure`, `firewall`, `vhosts` | `playbooks/reverse_proxy.yml` |
+| `tasks/install.yml` | Nginx installeren, service starten en inschakelen | `main.yml` |
+| `tasks/configure.yml` | Map voor vhosts, `default.conf` verwijderen, `nginx.conf` plaatsen met `validate: nginx -t -c %s` | `main.yml` |
+| `tasks/firewall.yml` | firewalld-services openen, alleen als firewalld aanwezig is | `main.yml` |
+| `tasks/vhosts.yml` | Eén `<server_name>.conf` per site | `main.yml` |
+| `templates/nginx.conf.j2` | Hoofdconfiguratie, includeert `reverse_proxy_config_path/*.conf` | `configure.yml` |
+| `templates/vhost.conf.j2` | `proxy_pass`, forwarding-headers, HTTP/1.1 en WebSocket-upgrade | `vhosts.yml` |
+| `handlers/main.yml` | `validate nginx` (`nginx -t`) en `restart nginx` | `configure.yml`, `vhosts.yml` |
+| `defaults/main.yml` | Standaardwaarden (zie hieronder) | de rol |
 
-- Keycloak
-- Grafana
-- GitLab
-- interne webapplicaties
-- API gateways
+## Variabelen
 
-De role beheert optioneel ook firewallregels via `firewalld`.
+| Variabele | Standaard | Doel |
+|---|---|---|
+| `reverse_proxy_package` | `nginx` | Te installeren pakket |
+| `reverse_proxy_service` | `nginx` | Service |
+| `reverse_proxy_manage_firewall` | `true` | Firewallservices openen |
+| `reverse_proxy_firewall_services` | `http`, `https` | Te openen firewalld-services |
+| `reverse_proxy_sites` | `[]` | Items met `server_name`, `upstream_host`, `upstream_port` en optioneel `listen` (standaard 80) |
+| `reverse_proxy_config_path` | `/etc/nginx/conf.d` | Map met vhost-bestanden |
+| `reverse_proxy_worker_connections` | `1024` | `worker_connections` |
 
----
+In dit project zet `inventories/lab/group_vars/proxy/main.yml` één site: `auth.lab.local` naar
+`127.0.0.1:8080` (Keycloak op dezelfde host).
 
-# Functionaliteiten
+## Uitbreiden
 
-De role voert volgende taken uit:
+Een extra site is een extra item in `reverse_proxy_sites`.
 
-- Installatie van Nginx
-- Activeren en starten van de Nginx service
-- Deployen van een algemene Nginx configuratie
-- Aanmaken van virtual host configuraties
-- Reverse proxy configuratie naar backend applicaties
-- Optioneel beheren van firewallregels
-- Verwijderen van de standaard Nginx welcome page
-- Automatische restart van Nginx bij configuratiewijzigingen
-- Idempotente deployment
+## Tests
 
----
+Er zijn geen tests. De handler `validate nginx` draait `nginx -t` wanneer een vhost wijzigt.
 
-# Role structuur
+## Bekende beperkingen
 
-```text
-roles/reverse_proxy/
-├── defaults/
-│   └── main.yml
-├── handlers/
-│   └── main.yml
-├── tasks/
-│   ├── main.yml
-│   ├── install.yml
-│   ├── configure.yml
-│   ├── firewall.yml
-│   └── vhosts.yml
-├── templates/
-│   ├── nginx.conf.j2
-│   └── vhost.conf.j2
-└── README.md
-```
+- Alleen HTTP; er is geen TLS-configuratie.
+- Vhost-bestanden worden pas na het plaatsen gecontroleerd (handler `validate nginx`), omdat een los
+  vhost-bestand geen volledige Nginx-configuratie is om met `nginx -t -c` te testen.
+- Een verwijderde site uit `reverse_proxy_sites` laat het oude vhost-bestand staan.
 
----
-
-# Vereisten
-
-## Ondersteunde systemen
-
-Getest op:
-
-- AlmaLinux 9
-- RHEL 9 compatible systemen
-
-## Vereiste Ansible collections
-
-```bash
-ansible-galaxy collection install ansible.posix
-```
-
----
-
-# Variabelen
-
-## defaults/main.yml
-
-```yaml
----
-reverse_proxy_package: nginx
-
-reverse_proxy_service: nginx
-
-reverse_proxy_manage_firewall: true
-
-reverse_proxy_firewall_services:
-  - http
-  - https
-
-reverse_proxy_sites: []
-
-reverse_proxy_config_path: /etc/nginx/conf.d
-
-reverse_proxy_worker_connections: 1024
-```
-
----
-
-# Reverse proxy sites configureren
-
-De role gebruikt de variabele `reverse_proxy_sites` om virtual hosts aan te maken.
-
-## Voorbeeld
-
-```yaml
-reverse_proxy_sites:
-  - server_name: auth.lab.local
-    upstream_host: 127.0.0.1
-    upstream_port: 8080
-```
-
----
-
-# Meerdere virtual hosts
-
-```yaml
-reverse_proxy_sites:
-  - server_name: auth.lab.local
-    upstream_host: 192.168.1.20
-    upstream_port: 8080
-
-  - server_name: grafana.lab.local
-    upstream_host: 192.168.1.30
-    upstream_port: 3000
-
-  - server_name: gitlab.lab.local
-    upstream_host: 192.168.1.40
-    upstream_port: 8929
-```
-
----
-
-# Firewall beheer
-
-Firewallbeheer is optioneel.
-
-## Inschakelen
-
-```yaml
-reverse_proxy_manage_firewall: true
-```
-
-## Uitschakelen
-
-```yaml
-reverse_proxy_manage_firewall: false
-```
-
-Wanneer `firewalld` niet aanwezig is op het systeem, worden firewall taken automatisch overgeslagen.
-
----
-
-# Voorbeeld inventory configuratie
-
-## group_vars/proxy.yml
-
-```yaml
----
-reverse_proxy_sites:
-  - server_name: auth.lab.local
-    upstream_host: 127.0.0.1
-    upstream_port: 8080
-```
-
----
-
-# Voorbeeld playbook
-
-```yaml
----
-- name: Deploy reverse proxy
-  hosts: proxy
-
-  roles:
-    - reverse_proxy
-```
-
----
-
-# Gebruikte Nginx functionaliteiten
-
-De role configureert standaard:
-
-- Reverse proxy forwarding
-- Proxy headers
-- WebSocket ondersteuning
-- HTTP/1.1 upstream communicatie
-
----
-
-# Reverse proxy architectuur
-
-```text
-Client
-   ↓
-Nginx Reverse Proxy
-   ↓
-Backend Applicatie
-```
-
-Voorbeeld:
-
-```text
-https://auth.lab.local
-        ↓
-Nginx
-        ↓
-http://127.0.0.1:8080
-```
-
----
-
-# Idempotentie
-
-De role is volledig idempotent.
-
-Een tweede uitvoering zonder wijzigingen resulteert in:
-
-```text
-changed=0
-```
-
----
-
-# Toekomstige uitbreidingen
-
-Mogelijke uitbreidingen:
-
-- TLS ondersteuning
-- Let's Encrypt integratie
-- HTTP → HTTPS redirect
-- Load balancing
-- Security headers
-- Rate limiting
-- Authentication middleware
-
-Deze uitbreidingen kunnen toegevoegd worden zonder de bestaande role architectuur te wijzigen.
-
----
+Zie ook: [keycloak](../keycloak/README.md), [dns](../dns/README.md).

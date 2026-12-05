@@ -1,258 +1,116 @@
-# Keycloak Role
+# keycloak
 
-## Beschrijving
+Installeert Keycloak met Java 21 op een Linux-host met `dnf`, koppelt het aan een externe PostgreSQL-database,
+draait het als systemd-service en maakt daarna via `kcadm.sh` een testrealm, testgebruikers en een
+publieke client aan. Terug naar de [hoofd-README](../../README.md).
 
-De `keycloak` role installeert en configureert een Keycloak Identity and Access Management server voor het Magnum Opus-project.
+## Bestanden
 
-De role voorziet:
+| Bestand | Inhoud | Gebruikt door |
+|---|---|---|
+| `tasks/main.yml` | Importeert `install`, `configure`, `service`, `realm` in die volgorde | `playbooks/keycloak.yml` |
+| `tasks/install.yml` | Java 21, systeemgebruiker, download en uitpakken van Keycloak, symlink, firewallpoorten | `main.yml` |
+| `tasks/configure.yml` | `keycloak.conf`, `kc.sh build`, bootstrap-admin in `/etc/keycloak/keycloak.env` | `main.yml` |
+| `tasks/service.yml` | systemd-unit plaatsen, starten en wachten op de HTTP-poort | `main.yml` |
+| `tasks/realm.yml` | Health-check, `kcadm.sh`-login, realm, gebruikers, wachtwoorden en client | `main.yml` |
+| `handlers/main.yml` | `restart keycloak` | `configure.yml` |
+| `templates/keycloak.conf.j2` | Databaseverbinding, HTTP-instellingen, hostname, health en metrics | `configure.yml` |
+| `templates/keycloak.service.j2` | systemd-unit die `kc.sh start --optimized` draait | `service.yml` |
+| `defaults/main.yml` | Standaardwaarden (zie hieronder) | de rol |
 
-- installatie van Java 21
-- downloaden en installeren van Keycloak
-- configuratie van de Keycloak server
-- bouwen van een geoptimaliseerde Keycloak binary
-- configuratie van de systemd service
-- aanmaken van een test realm
-- aanmaken van testgebruikers
-- aanmaken van een gesimuleerde client
+## Verloop
 
-Binnen dit project wordt Keycloak gebruikt als centrale authenticatie- en autorisatieserver met PostgreSQL als backend database.
-
-De role is herbruikbaar gemaakt via variabelen zodat de deployment eenvoudig aangepast kan worden aan andere omgevingen.
-
----
-
-## Structuur
-
-```text
-roles/keycloak/
-├── defaults
-│   └── main.yml
-├── tasks
-│   ├── configure.yml
-│   ├── install.yml
-│   ├── main.yml
-│   ├── realm.yml
-│   └── service.yml
-└── templates
-    ├── keycloak.conf.j2
-    └── keycloak.service.j2
+```mermaid
+flowchart TB
+    install["install.yml<br/>Java 21, gebruiker keycloak, download en uitpakken"]
+    configure["configure.yml<br/>keycloak.conf, kc.sh build bij wijziging"]
+    service["service.yml<br/>systemd-unit, start, wacht op poort"]
+    realm["realm.yml<br/>wacht op /health/ready, kcadm.sh"]
+    install --> configure --> service --> realm
+    realm --> r1["realm bestaat niet: aanmaken"]
+    realm --> r2["gebruiker bestaat niet: aanmaken + wachtwoord zetten"]
+    realm --> r3["client bestaat niet: aanmaken"]
 ```
 
----
+## `tasks/install.yml`
 
-## Functionaliteit
+| Stap | Doel |
+|---|---|
+| `java-21-openjdk`, `java-21-openjdk-devel`, `tar` installeren | Runtime voor Keycloak |
+| Java 8 verwijderen | Oude Java-versie mag niet de actieve zijn (fouten worden genegeerd) |
+| Groep en gebruiker `keycloak` aanmaken | Systeemgebruiker zonder shell, home op `keycloak_home` |
+| Archief downloaden van de Keycloak GitHub-releases | Versie uit `keycloak_version` |
+| Uitpakken naar `keycloak_install_dir` | Overgeslagen als `bin/kc.sh` al bestaat |
+| Symlink `keycloak_home` naar de versiemap | Vast pad ongeacht de versie |
+| firewalld: `keycloak_http_port`/tcp en 9000/tcp openen | HTTP en management |
 
-### 1. Installatie van Java 21
+## `tasks/configure.yml`
 
-Keycloak vereist Java 21. De role installeert `java-21-openjdk` via dnf en verwijdert eventuele oudere Java versies.
+`keycloak.conf` wordt uit de template geplaatst. Alleen als dat bestand wijzigt, draait `kc.sh build`
+(nodig voor `start --optimized`) en die build meldt de handler `restart keycloak`, zodat de service aan
+het einde van de play met de nieuwe build herstart. De bootstrap-admin (`keycloak_admin_user`, `keycloak_admin_password`)
+komt in `/etc/keycloak/keycloak.env` met mode `0600`; de systemd-unit leest dat bestand als `EnvironmentFile`.
 
----
+## `tasks/realm.yml`
 
-### 2. Installatie van Keycloak
+Wacht tot `http://<keycloak_hostname>:9000/health/ready` 200 geeft (maximaal 30 pogingen, 10 seconden
+ertussen), logt `kcadm.sh` in op de realm `master` en controleert telkens eerst of iets bestaat voordat
+het wordt aangemaakt. De taken met wachtwoorden hebben `no_log: true`. Wachtwoorden van bestaande
+gebruikers worden niet overschreven.
 
-De role downloadt Keycloak rechtstreeks van GitHub releases en extraheert het archief naar de installatiedirectory.
-
-Er wordt een symbolische link aangemaakt zodat het pad altijd consistent blijft ongeacht de versie:
-
-```
-/opt/keycloak → /opt/keycloak-{{ keycloak_version }}
-```
-
----
-
-### 3. Configuratie
-
-De role deployt een `keycloak.conf` via een Jinja2 template met onder andere:
-
-- database connectie naar PostgreSQL
-- HTTP binding
-- hostname configuratie
-- health en metrics endpoints
-
-Na het deployen van de configuratie wordt `kc.sh build` uitgevoerd. Dit is vereist voor het gebruik van de `--optimized` flag bij opstarten, wat een snellere en efficiëntere start garandeert.
-
----
-
-### 4. Bootstrap admin
-
-De bootstrap admin credentials worden opgeslagen in een beveiligd environment bestand:
-
-```
-/etc/keycloak/keycloak.env
-```
-
-Dit bestand wordt enkel leesbaar gemaakt voor root (mode 0600) en ingeladen via de systemd service.
-
----
-
-### 5. Systemd service
-
-Keycloak wordt geconfigureerd als een systemd service met:
-
-- automatisch opstarten bij boot
-- automatisch herstarten bij crashes
-- gebruik van een dedicated keycloak systeemgebruiker
-
----
-
-### 6. Realm aanmaken
-
-Na het opstarten maakt de role automatisch een test realm aan via `kcadm.sh`. De realm wordt enkel aangemaakt als deze nog niet bestaat, waardoor de role idempotent blijft.
-
----
-
-### 7. Gebruikers aanmaken
-
-Testgebruikers worden automatisch aangemaakt in de test realm. Wachtwoorden worden ingesteld via `kcadm.sh set-password`. Bestaande gebruikers worden niet overschreven.
-
----
-
-### 8. Client aanmaken
-
-Een gesimuleerde applicatieclient (`demo-app`) wordt aangemaakt als public client in de test realm. Dit simuleert een echte webapplicatie zonder dat een aparte applicatie nodig is.
-
-De ingebouwde Keycloak account console is bereikbaar via:
-
-```
-http://{{ keycloak_hostname }}:{{ keycloak_http_port }}/realms/{{ keycloak_realm }}/account
-```
-
----
+De client `keycloak_client_id` wordt aangemaakt als publieke client met `keycloak_client_redirect_uri`
+als redirect URI en `*` als web origin.
 
 ## Variabelen
 
-### defaults/main.yml
+Standaardwaarden in `defaults/main.yml`:
 
-```yaml
-keycloak_version: "26.2.5"
+| Variabele | Standaard | Doel |
+|---|---|---|
+| `keycloak_version` | `26.2.5` | Te downloaden versie |
+| `keycloak_user` / `keycloak_group` | `keycloak` | Systeemgebruiker en -groep |
+| `keycloak_install_dir` | `/opt` | Waar het archief wordt uitgepakt |
+| `keycloak_home` | `/opt/keycloak` | Symlink naar de versiemap |
+| `keycloak_http_port` | `8080` | HTTP-poort |
+| `keycloak_bind_address` | `127.0.0.1` | Adres waarop `service.yml` wacht tot de poort open is |
+| `keycloak_realm` | `testrealm` | Aan te maken realm |
+| `keycloak_client_id` | `demo-app` | Aan te maken client |
 
-keycloak_user: keycloak
-keycloak_group: keycloak
+Zonder standaardwaarde, dus verplicht in de inventory (in dit project in
+`inventories/lab/group_vars/keycloak/main.yml`):
 
-keycloak_install_dir: /opt
-keycloak_home: /opt/keycloak
-
-keycloak_http_port: 8080
-keycloak_bind_address: 127.0.0.1
-
-keycloak_realm: testrealm
-keycloak_client_id: demo-app
-```
-
----
-
-## Voorbeeld group_vars
-
-### inventories/lab/group_vars/all.yml
-
-```yaml
-keycloak_hostname: 192.168.1.11
-keycloak_client_redirect_uri: "http://192.168.1.11:8080/*"
-
-keycloak_admin_user: admin
-keycloak_admin_password: Admin123!
-
-keycloak_db_host: 192.168.1.12
-keycloak_db_port: 5432
-keycloak_db_name: keycloak
-keycloak_db_user: keycloak
-keycloak_db_password: SUPER_SECRET_PASSWORD
-
-keycloak_users:
-  - username: testuser1
-    password: Test1234!
-    email: testuser1@example.com
-    first_name: Test
-    last_name: User1
-  - username: testuser2
-    password: Test1234!
-    email: testuser2@example.com
-    first_name: Test
-    last_name: User2
-```
-
----
-
-## Voorbeeld playbook
-
-```yaml
----
-- name: Deploy Keycloak
-  hosts: proxy_keycloak
-
-  roles:
-    - keycloak
-```
-
----
+| Variabele | Doel |
+|---|---|
+| `keycloak_hostname` | `hostname` in `keycloak.conf` en adres voor health-check en `kcadm.sh` |
+| `keycloak_client_redirect_uri` | Redirect URI van de client |
+| `keycloak_admin_user` / `keycloak_admin_password` | Bootstrap-admin en login voor `kcadm.sh` |
+| `keycloak_db_host`, `keycloak_db_port`, `keycloak_db_name`, `keycloak_db_user`, `keycloak_db_password` | JDBC-verbinding naar PostgreSQL |
+| `keycloak_users` | Lijst met `username`, `password`, `email`, `first_name`, `last_name` |
 
 ## Poorten
 
 | Poort | Doel |
-|-------|------|
-| 8080  | Keycloak webinterface en authenticatie |
-| 9000  | Health, metrics en management endpoints |
+|---|---|
+| `keycloak_http_port` (8080) | Webinterface en authenticatie; Keycloak luistert op `0.0.0.0` |
+| 9000 | Management: health en metrics |
 
----
+## Uitbreiden
 
-## Idempotentie
+- Andere versie: `keycloak_version` aanpassen. Een nieuwe versie wordt naast de oude uitgepakt en de
+  symlink wordt omgezet.
+- Extra gebruikers: items toevoegen aan `keycloak_users`.
+- Extra realm-instellingen: een stap in `realm.yml` met hetzelfde patroon (eerst `kcadm.sh get`, dan
+  `create` met een `when`).
 
-De role controleert voor elke actie of resources al bestaan:
+## Tests
 
-- realm wordt enkel aangemaakt als die nog niet bestaat
-- gebruikers worden enkel aangemaakt als ze nog niet bestaan
-- client wordt enkel aangemaakt als die nog niet bestaat
+Er zijn geen tests. De rol controleert zichzelf alleen via de health-check in `realm.yml`.
 
-Hierdoor is de role veilig opnieuw uitvoerbaar.
+## Bekende beperkingen
 
----
+- De rol heeft geen preflight-controles, in tegenstelling tot de meeste andere rollen.
+- Keycloak draait alleen over HTTP (`http-enabled=true`); TLS is niet geconfigureerd.
+- `keycloak_db_password` komt in platte tekst in `keycloak.conf` (mode `0644`).
+- In dit project staan de wachtwoorden in `group_vars/keycloak/main.yml` en niet in de vault.
 
-## Gebruik binnen het Magnum Opus-project
-
-Keycloak vormt binnen dit project de centrale authenticatielaag.
-
-De volgende componenten zijn geautomatiseerd opgezet:
-
-- **testrealm**: een geïsoleerde realm voor testdoeleinden
-- **testuser1 / testuser2**: gesimuleerde eindgebruikers
-- **demo-app**: een gesimuleerde applicatieclient
-
-De Keycloak admin console is bereikbaar via:
-
-```
-http://192.168.1.11:8080
-```
-
-De account console voor eindgebruikers via:
-
-```
-http://192.168.1.11:8080/realms/testrealm/account
-```
-
----
-
-## Waarom Keycloak?
-
-Keycloak is een enterprise-grade open source Identity Provider die officieel ondersteund wordt door Red Hat.
-
-Voordelen:
-
-- centrale gebruikersbeheer
-- ondersteuning voor OAuth2, OpenID Connect en SAML
-- ingebouwde admin console
-- sterke community en documentatie
-- officieel aanbevolen voor productieomgevingen met PostgreSQL als backend
-
----
-
-## Toekomstige uitbreidingen
-
-Mogelijke uitbreidingen:
-
-- TLS/HTTPS configuratie
-- reverse proxy integratie (NGINX/HAProxy)
-- DNS integratie voor hostname-gebaseerde toegang
-- realm import via JSON export
-- e-mail configuratie
-- monitoring via metrics endpoint
-- high availability setup
+Zie ook: [postgresql](../postgresql/README.md) (de database) en [reverse_proxy](../reverse_proxy/README.md).
