@@ -68,14 +68,15 @@ en Infrastructure as Code.
 
 ```mermaid
 graph TB
-    subgraph wan ["Buiten het lab"]
+    subgraph wan ["Buiten: internet / WAN"]
         control(["Ansible control node<br/>ansible.cfg, inventories/lab"])
         tailnet(("Tailscale tailnet"))
     end
 
-    subgraph lab ["Lab-netwerk 192.168.1.0/24"]
+    pfsense["pfSense: enige rand naar buiten<br/>pfsense_initialize, pfsense_portforward"]
+
+    subgraph lab ["Intern netwerk achter pfSense: 192.168.1.0/24"]
         direction TB
-        pfsense["pfSense<br/>pfsense_initialize, pfsense_portforward"]
         dns["dns (192.168.1.13)<br/>tailscale_router, linux_baseline"]
         kc["proxy_keycloak (192.168.1.11)<br/>linux_baseline, keycloak"]
         db[("database (192.168.1.12)<br/>linux_baseline, postgresql")]
@@ -84,10 +85,12 @@ graph TB
     control -->|"SSH (pfsensible.core)"| pfsense
     control -.->|"bootstrap: SSH via WAN-poort 2222"| pfsense
     pfsense -.->|"tijdelijke port forward naar :22"| dns
-    dns -->|"adverteert 192.168.1.0/24"| tailnet
+    pfsense ---|"LAN"| lab
     control -->|"lid met --accept-routes"| tailnet
-    tailnet -->|"SSH naar interne hosts"| kc
-    tailnet --> db
+    dns -->|"adverteert 192.168.1.0/24 (uitgaand via pfSense)"| tailnet
+    tailnet -->|"SSH naar interne hosts via subnet router"| dns
+    dns --> kc
+    dns --> db
     kc -->|"JDBC :5432"| db
 
     classDef ctrl fill:#1f6feb,stroke:#0b3d91,color:#fff
